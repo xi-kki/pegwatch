@@ -776,3 +776,73 @@ h2 {
 .theme:hover {
   border-color: var(--paper);
 }
+
+/* token strip */
+.strip {
+  position: relative;
+  padding: 0.35rem 0;
+  border-block: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--night);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.strip-run {
+  display: flex;
+  gap: 2rem;
+  width: max-content;
+  animation: slide 120s linear infinite;
+}
+.strip:hover .strip-run,
+.strip:focus-within .strip-run {
+  animation-play-state: paused;
+}
+.tok {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0 0.2rem;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  font: 400 0.82rem var(--mono);
+  letter-spacing: 0.02em;
+  transition: color 0.15s;
+}
+.tok:hover,
+.tok:focus-visible {
+  color: var(--paper);
+}
+.tok img {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--line);
+}
+@keyframes slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip {
+    overflow-x: auto;
+    mask-image: none;
+  }
+  .strip-run {
+    animation: none;
+  }
+}
+
+.story p {
+  margin: 0 0 1rem;
+  max-width: 54ch;
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+.story .quiet {
+  color: var(--muted);
+  font: 400 0.85rem var(--mono);
+  margin-top: 1.4rem;
+}

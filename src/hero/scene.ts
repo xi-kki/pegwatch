@@ -80,7 +80,7 @@ const LIGHT_FRAG = /* glsl */ `
 varying float vOn; uniform float uDark;
 void main(){ float r=2.*length(gl_PointCoord-0.5); if(r>1.)discard;
   float core=smoothstep(0.14,0.08,r); float glow=exp(-4.*r)*0.45+exp(-12.*r)*0.7;
-  float v=(core+glow)*vOn*uDark; gl_FragColor=vec4(vec3(v),1.); }`;
+  float v=(core+glow)*vOn; if(uDark>0.5){ gl_FragColor=vec4(vec3(v),1.); } else { gl_FragColor=vec4(0.07,0.09,0.05,clamp(v*0.8,0.,0.9)); } }`;
 const DUST_VERT = /* glsl */ `
 uniform float uTime, uSize, uOn; attribute float aRand; varying float vV;
 void main(){
@@ -274,6 +274,8 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
       m.needsUpdate = true;
     }
     lightMat.uniforms.uDark!.value = d;
+    lightMat.blending = blend();
+    lightMat.needsUpdate = true;
     dustMat.uniforms.uDark!.value = d;
     dustMat.blending = blend();
     dustMat.needsUpdate = true;

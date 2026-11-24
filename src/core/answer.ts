@@ -287,7 +287,7 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         );
       } else if (t.level === 'far' || size >= 100_000) {
         lines.push(
-          'For very large sizes, split the order over time, use limit orders, or look at a deeper venue.',
+          'For very large sizes, split the order over time, use limit orders, or look at a deeper venue such as the Lighter order book.',
         );
       }
       lines.push('Pool numbers are an estimate from liquidity. Real depth can differ.');

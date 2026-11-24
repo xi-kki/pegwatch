@@ -69,6 +69,10 @@
         >
       </section>
 
+      <section class="strip" aria-label="Stock Tokens on Robinhood Chain">
+        <div class="strip-run" id="strip"></div>
+      </section>
+
       <section class="result" id="answers" aria-label="Your check">
         <div class="wrap">
           <div id="result" class="result-slot" aria-live="polite">
@@ -80,30 +84,49 @@
 
       <section class="how" aria-label="How Pegwatch checks">
         <div class="wrap">
-          <h2>Three questions, answered in seconds.</h2>
+          <h2>Before you buy, ask three things.</h2>
           <dl class="lines">
             <div>
-              <dt>Real or a copy.</dt>
+              <dt>Is it the real one?</dt>
               <dd>
-                We match the address against Robinhood's own list of Stock Tokens. Anything else is
-                not the real thing.
+                Anyone can make a token with a real ticker. We match your address against
+                Robinhood's own list, so a copy cannot hide.
               </dd>
             </div>
             <div>
-              <dt>Fair price or not.</dt>
+              <dt>Is the price fair?</dt>
               <dd>
-                We compare the token's market price with the real stock, and tell you when the US
-                market is closed.
+                A Stock Token should track the real stock. We show the gap in plain numbers, and
+                warn you when the US market is asleep.
               </dd>
             </div>
             <div>
-              <dt>Big or small.</dt>
+              <dt>Will my trade move it?</dt>
               <dd>
-                We estimate how much your trade moves the price, so you know the size that stays
-                fair.
+                Big orders push prices around. We show the size that stays fair, and when to split
+                the order.
               </dd>
             </div>
           </dl>
+        </div>
+      </section>
+
+      <section class="story" aria-label="Why Pegwatch exists">
+        <div class="wrap">
+          <h2>Why we built this.</h2>
+          <p>
+            A Stock Token looks like a stock. Same name, same price. But it is not a share, and
+            anyone can make a copy of it.
+          </p>
+          <p>
+            Picture buying NVDA late at night, then finding out the token was a fake. Or paying 2%
+            over the real price because the market was closed. It happens, and nobody warns you.
+          </p>
+          <p>
+            Pegwatch is the warning. Paste a ticker or an address. In seconds you know what you
+            hold, what it is worth, and how much you can trade without moving the price.
+          </p>
+          <p class="quiet">Free. No wallet connect. Nothing to sign.</p>
         </div>
       </section>
 
