@@ -27,6 +27,43 @@ export function isUsMarketOpen(d: Date): boolean {
   return mins >= 9 * 60 + 30 && mins < 16 * 60;
 }
 
+const POOL_FEE = 0.003;
+
+export interface TradeVerdict {
+  level: Level;
+  impactPct: number | null;
+  maxUsd: number | null;
+  chunks: number;
+  headline: string;
+  detail: string;
+}
+
+/** Biggest single swap (USD) that keeps estimated price impact under targetPct, constant-product model. */
+export function maxTradeUsd(reserveUsd: number, targetPct = 0.5): number {
+  const q = reserveUsd / 2;
+  const t = targetPct / 100;
+  return (q * t) / (1 - t) / (1 - POOL_FEE);
+}
+
+/**
+ * Rough price-impact estimate from total pool liquidity (constant-product, one side = half the reserve).
+ * Concentrated-liquidity pools can be deeper and liquidity can be split across venues, so this is an estimate.
+ */
+export function judgeTrade(usd: number, reserveUsd: number | null | undefined): TradeVerdict {
+  if (!reserveUsd || reserveUsd <= 0 || !(usd > 0))
+    return { level: 'unknown', impactPct: null, maxUsd: null, chunks: 1, headline: 'No liquidity data', detail: 'Could not read pool depth for this token, so I cannot size the trade. Try a small test swap first.' };
+  const q = reserveUsd / 2;
+  const eff = usd * (1 - POOL_FEE);
+  const impactPct = (eff / (q + eff)) * 100;
+  const maxUsd = maxTradeUsd(reserveUsd);
+  const chunks = impactPct <= 0.5 ? 1 : Math.min(100, Math.ceil(usd / maxUsd));
+  const head = `This trade would move the price about ${impactPct.toFixed(2)}%, plus the pool fee (up to 0.3%).`;
+  if (impactPct < 0.5) return { level: 'fair', impactPct, maxUsd, chunks, headline: 'Fine for this pool', detail: head };
+  if (impactPct < 2)
+    return { level: 'slight', impactPct, maxUsd, chunks, headline: 'Split it up', detail: `${head} Split it into about ${chunks} smaller swaps to pay less.` };
+  return { level: 'far', impactPct, maxUsd, chunks, headline: 'Too big for one swap', detail: `${head} Split it into about ${chunks} smaller swaps, spread over time, or use a deeper venue.` };
+}
+
 interface JudgeInput {
   market: number | null;
   reference: number | null;

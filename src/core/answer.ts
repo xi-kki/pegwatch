@@ -2,7 +2,7 @@ import type { Asset, Pool, Quote } from './api';
 import { shareExposure } from './exposure';
 import { TOPICS } from './learn';
 import type { Intent } from './query';
-import { isUsMarketOpen, judge, type Level } from './verdict';
+import { isUsMarketOpen, judge, judgeTrade, maxTradeUsd, type Level } from './verdict';
 
 export interface Answer {
   title: string;
@@ -30,6 +30,7 @@ export const HELP: Answer = {
     'Paste a token address and I tell you if it is the real Robinhood Stock Token or a copy.',
     'Type a ticker like NVDA and I tell you if the token price is fair versus the real stock.',
     'Say "I hold 10 TSLA" and I show how many shares that really stands for.',
+    'Planning a trade? Say "buy $50,000 of NVDA" and I estimate the price impact and the biggest size that stays fair.',
     'New here? Ask "what is Robinhood", "what is a stock token", "what is a fair price" or "how do I buy".',
     'Stock Tokens are not shares. They are debt securities that track the price. I cannot give financial advice.',
   ],
@@ -85,11 +86,35 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         ['Real stock (token-adjusted)', quote.tokenMid ? usd(quote.tokenMid) : 'n/a'],
         ['Token market price', pool.priceUsd ? usd(pool.priceUsd) : 'n/a'],
         ['US market', open ? 'Open' : 'Closed'],
+        ['Pool liquidity', pool.reserveUsd ? usd(pool.reserveUsd) : 'n/a'],
+        ['Fair trade size (under 0.5% impact)', pool.reserveUsd ? usd(Math.round(maxTradeUsd(pool.reserveUsd))) : 'n/a'],
         ['Contract', short(asset.contract)],
       ];
       const lines = [v.detail];
       if (v.level === 'slight' || v.level === 'far') lines.push('Ask "what is a fair price" to see why gaps happen and how to avoid overpaying.');
       return { title: `${asset.tokenSymbol}: ${v.headline}`, level: v.level, lines, facts, gapPct: v.gapPct };
+    }
+
+    case 'trade': {
+      const asset = bySymbol(intent.ticker);
+      if (!asset) return { ...HELP, title: `${intent.ticker} is not on the official list`, level: 'fake', lines: ['No official Robinhood Stock Token has that ticker.'] };
+      const [quote, pool] = await Promise.all([deps.getQuote(asset.tokenSymbol), deps.getPool(asset.contract)]);
+      const price = pool.priceUsd ?? quote.tokenMid;
+      const size = intent.usd ?? (intent.tokens && price ? intent.tokens * price : undefined);
+      if (!size) return { title: `${asset.tokenSymbol}: no price to size this trade`, level: 'unknown', lines: ['Could not read a price, so I cannot size the trade. Try again soon.'], facts: [] };
+      const t = judgeTrade(size, pool.reserveUsd);
+      const lines = [t.detail];
+      if (t.level === 'far' || size >= 100_000)
+        lines.push('For very large sizes, split the order over time, use limit orders, or look at a deeper venue such as the Lighter order book. Perpetual markets there are far deeper than the spot tokens.');
+      lines.push('This is a rough estimate from total pool liquidity. Real depth can differ.');
+      const facts: Array<[string, string]> = [
+        ['Trade size', usd(size)],
+        ['Pool liquidity', pool.reserveUsd ? usd(pool.reserveUsd) : 'n/a'],
+        ['Est. price impact', t.impactPct === null ? 'n/a' : `${t.impactPct.toFixed(2)}%`],
+        ['Fair trade size (under 0.5% impact)', t.maxUsd === null ? 'n/a' : usd(Math.round(t.maxUsd))],
+        ['Swaps to split into', String(t.chunks)],
+      ];
+      return { title: `${asset.tokenSymbol}: ${t.headline}`, level: t.level, lines, facts };
     }
 
     case 'holding': {

@@ -74,6 +74,13 @@ h1 em { color: var(--mint); font-style: italic; }
 .chip { cursor: pointer; background: transparent; color: var(--mute); border: 1px solid var(--line); border-radius: 999px; padding: 0.4rem 0.85rem; font: 0.82rem var(--mono); transition: color 0.15s, border-color 0.15s; }
 .chip:hover { color: var(--ink); border-color: var(--mint); }
 
+.start { margin-top: 3.5rem; }
+.start h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.6rem, 4.5vw, 2.2rem); margin: 0 0 1.1rem; letter-spacing: -0.01em; }
+.start-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.8rem; }
+.start-card { text-align: left; cursor: pointer; display: grid; gap: 0.35rem; padding: 1rem 1.1rem; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); font: inherit; transition: border-color 0.15s, transform 0.15s; min-height: 44px; }
+.start-card:hover { border-color: var(--mint); transform: translateY(-2px); }
+.start-card b { font-weight: 600; }
+.start-card span { color: var(--mute); font-size: 0.9rem; }
 .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.4rem; margin: 4rem 0 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
 .how b { font-family: var(--serif); font-weight: 400; font-size: 1.35rem; }
 .how p { color: var(--mute); margin: 0.3rem 0 0; font-size: 0.95rem; }
