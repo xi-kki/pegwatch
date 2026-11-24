@@ -16,7 +16,7 @@ export interface HeroApi {
 }
 
 const VERT = /* glsl */ `
-uniform float uTime, uAssemble, uSize, uGlint, uShine, uRingRadius, uVis, uFadeY;
+uniform float uTime, uAssemble, uSize, uGlint, uShine, uRingRadius, uVis, uFadeY, uGain;
 uniform vec2 uHead; uniform vec3 uLight; uniform vec3 uRingCenter;
 attribute float aRand; attribute vec2 aShade; attribute float aPart;
 varying float vB; varying float vA; varying float vLens; varying float vGlint; varying float vShine;
@@ -48,7 +48,7 @@ void main(){
   b*=ridge>0.?1.+ridge*0.7:1.+ridge*0.5;
   b+=thin*(0.26+key*0.3);
   if(aPart>0.5&&aPart<1.5)b*=0.9;
-  if(aPart>1.5)b*=0.78;
+  if(aPart>1.5)b*=0.78*uGain;
   if(aPart>2.5)b*=0.7;
   b*=0.7+r2*0.5;
   float gl=aPart>0.5?smoothstep(0.09,0.,abs(home.x-uGlint)):0.;
@@ -174,7 +174,7 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
   const mats: THREE.ShaderMaterial[] = [];
   const blend = () => (light ? THREE.NormalBlending : THREE.AdditiveBlending);
 
-  const makeBust = (d: Dots, fadeY: number): Bust => {
+  const makeBust = (d: Dots, fadeY: number, gain = 1): Bust => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 3));
@@ -192,6 +192,7 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
         uAssemble: { value: 0 },
         uVis: { value: 1 },
         uFadeY: { value: fadeY },
+        uGain: { value: gain },
         uGlint: { value: -9 },
         uShine: { value: 99 },
       },
@@ -278,7 +279,10 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const t15 = Math.tan(Math.PI / 12);
-    const dist = Math.max(2.35 / t15, 1.7 / (t15 * camera.aspect));
+    const portrait = camera.aspect < 0.9;
+    target.y = portrait ? 0.3 : -0.15;
+    shared.uRingCenter.value.set(0, target.y, 0);
+    const dist = Math.max(2.35 / t15, 1.7 / (t15 * camera.aspect)) * (portrait ? 0.9 : 1);
     camera.position.set(0, target.y, dist);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
@@ -545,7 +549,7 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
         try {
           const hb = await download('/models/head.glb');
           const hg = await parse(hb);
-          busts.male = makeBust(buildDots(hg, 'head', total, fxMale, cand, 29), -0.55);
+          busts.male = makeBust(buildDots(hg, 'head', total, fxMale, cand, 29), -0.55, 2.6);
           busts.male.mat.uniforms.uRingRadius!.value = ringWorld;
         } catch {
           /* the second bust is optional */

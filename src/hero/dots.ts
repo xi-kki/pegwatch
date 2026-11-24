@@ -161,7 +161,7 @@ function makeGlasses(c: Cands, rnd: () => number): Pt[] {
   const eyeY = 1.95;
   const eyeX = 1.75;
   const r = 1.2;
-  const clr = 0.12;
+  const clr = 0.3;
   const zAt = (x: number, y: number) => face(x, y) + clr;
   const out: Pt[] = [];
   const add = (x: number, y: number, z: number, part: number, nx = 0) => {
@@ -176,13 +176,13 @@ function makeGlasses(c: Cands, rnd: () => number): Pt[] {
     });
   };
   for (const sg of [-1, 1]) {
-    for (let i = 0; i < 520; i++) {
+    for (let i = 0; i < 1100; i++) {
       const a = rnd() * Math.PI * 2;
       const x = sg * eyeX + Math.cos(a) * r;
       const y = eyeY + Math.sin(a) * r * 0.92;
       add(x, y, zAt(x, y), 2, Math.cos(a) * 0.3);
     }
-    for (let i = 0; i < 800; i++) {
+    for (let i = 0; i < 600; i++) {
       const a = rnd() * Math.PI * 2;
       const d = Math.sqrt(rnd()) * (r - 0.06);
       const x = sg * eyeX + Math.cos(a) * d;
