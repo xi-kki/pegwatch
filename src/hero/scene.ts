@@ -104,8 +104,17 @@ interface Bust {
 export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile = matchMedia('(max-width: 700px), (orientation: portrait)').matches;
-  const total = mobile ? 36000 : 66000;
-  const cand = mobile ? 3 : 5;
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  const saveData = Boolean(nav.connection?.saveData);
+  // Budget phones: few cores or little memory, or data saver on. Fewer dots, 1x pixels, no dust.
+  const low =
+    mobile &&
+    (saveData || (nav.deviceMemory ?? 4) <= 4 || (navigator.hardwareConcurrency || 4) <= 4);
+  const total = low ? 18000 : mobile ? 30000 : 66000;
+  const cand = low ? 2 : mobile ? 3 : 5;
   els.label.textContent = `${total.toLocaleString('en-US')} dots`;
   const setPhase = (p: string) => (els.page.dataset.phase = p);
 
@@ -140,7 +149,7 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
     setPhase('ready');
     return { setTheme: () => undefined };
   }
-  const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : mobile ? 1.5 : 2);
   renderer.setPixelRatio(dpr);
   els.stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
@@ -154,7 +163,7 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
     cream: new THREE.Color('#f0e5c8'),
     inkL: new THREE.Color('#2a3321'),
   };
-  const sizeU = 26 * dpr * (mobile ? 1.1 : 1);
+  const sizeU = 26 * dpr * (low ? 1.35 : mobile ? 1.1 : 1);
   const shared = {
     uTime: { value: 0 },
     uAssemble: { value: 0 },
@@ -224,7 +233,7 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
   const lightPts = new THREE.Points(lg, lightMat);
   lightPts.frustumCulled = false;
   scene.add(lightPts);
-  const dustN = mobile ? 450 : 900;
+  const dustN = low ? 0 : mobile ? 450 : 900;
   const dp = new Float32Array(dustN * 3);
   const dr = new Float32Array(dustN);
   for (let i = 0; i < dustN; i++) {
@@ -383,6 +392,8 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
   let shineStart = -1;
   const glintStart = 4.6;
   let clock = 0;
+  let govFrames = 0;
+  let govSlow = 0;
   let last = performance.now();
   let raf = 0;
 
@@ -427,6 +438,18 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
       }
     }
     const assemble = a ? (a.mat.uniforms.uAssemble!.value as number) : 0;
+    // frame-rate fallback: if the first seconds run slow, drop to 1x pixels and hide dust
+    if (assemble >= 1 && govFrames < 120) {
+      govFrames++;
+      if (dt > 0.04) {
+        govSlow++;
+      }
+      if (govFrames === 120 && govSlow > 60) {
+        renderer.setPixelRatio(1);
+        dustPts.visible = false;
+        resize();
+      }
+    }
     const time = reduce ? 0 : clock;
     shared.uTime.value = time;
     for (const m of mats) {
@@ -547,6 +570,9 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
       // second bust in the background once the first has landed
       window.setTimeout(async () => {
         try {
+          if (saveData) {
+            return;
+          }
           const hb = await download('/models/head.glb');
           const hg = await parse(hb);
           busts.male = makeBust(buildDots(hg, 'head', total, fxMale, cand, 29), -0.55, 2.6);
