@@ -6,104 +6,147 @@
     <title>Pegwatch: is your Stock Token real, and fairly priced?</title>
     <meta
       name="description"
-      content="Paste a Robinhood Chain Stock Token address or ticker. Pegwatch tells you in plain words if it is the real token, if the price is fair, and how big a trade the pool can take."
+      content="Paste a Robinhood Chain Stock Token ticker or address. Pegwatch tells you in plain words if it is the real token, if the price is fair, and how big a trade the pool can take."
     />
-    <meta name="theme-color" content="#0c0f0e" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f3f5f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f110d" />
     <meta property="og:title" content="Pegwatch" />
     <meta
       property="og:description"
-      content="Real or fake? Fair price? How big a trade? Plain answers for Robinhood Chain Stock Tokens."
+      content="Real or a copy? Fair price or not? Plain answers for Robinhood Chain Stock Tokens."
     />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0f0e'/%3E%3Cpath d='M5 16h22' stroke='%235fe3a6' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%235fe3a6'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f110d'/%3E%3Cpath d='M5 16h22' stroke='%237fa8a3' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f0e5c8'/%3E%3C/svg%3E"
     />
     <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/models/botanist.glb" as="fetch" crossorigin />
   </head>
   <body>
-    <header class="top">
-      <a class="brand" href="/" aria-label="Pegwatch home">
-        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M3 16h26" stroke="currentColor" stroke-width="2" />
-          <circle cx="16" cy="16" r="6" fill="currentColor" />
-        </svg>
-        <span>pegwatch</span>
-      </a>
-      <span class="net">Robinhood Chain mainnet</span>
-    </header>
+    <main class="page" id="page" data-phase="loading">
+      <section class="hero" id="hero" aria-label="Pegwatch">
+        <div class="stage" id="stage" aria-hidden="true"></div>
 
-    <main>
-      <section class="hero">
-        <h1>Is your Stock Token <em>the real thing,</em> at a fair price?</h1>
-        <p class="sub">
-          Paste a token address or type a ticker. Get a plain answer in seconds. No wallet connect,
-          no jargon.
-        </p>
-      </section>
+        <div
+          class="loader"
+          id="loader"
+          role="progressbar"
+          aria-label="Loading the dots"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <svg class="ring" viewBox="-110 -110 220 220" id="ring" aria-hidden="true"></svg>
+          <span class="count" id="count">000</span>
+          <span class="label" id="label">66,000 dots</span>
+        </div>
 
-      <section class="chat" aria-label="Pegwatch chat">
-        <ol id="log" class="log" aria-live="polite"></ol>
+        <a class="logo" href="./">Pegwatch.</a>
+        <button class="theme" id="theme" type="button" aria-label="Switch to light mode">
+          Light
+        </button>
+        <h1 class="name">Real or a copy?</h1>
+        <p class="tagline">Fair price or not?</p>
 
-        <form id="form" class="composer" autocomplete="off">
-          <label class="sr" for="q">Ask Pegwatch</label>
+        <form class="hero-search" id="form" autocomplete="off" role="search">
+          <label class="sr" for="q">Search a Stock Token ticker, address or question</label>
           <input
             id="q"
             name="q"
             type="text"
             inputmode="text"
-            placeholder="Ticker or address"
+            enterkeyhint="search"
+            placeholder="Try NVDA or paste an address"
             spellcheck="false"
+            autocapitalize="off"
             maxlength="200"
           />
           <button type="submit">Check</button>
         </form>
 
-        <div class="chips" id="chips" role="group" aria-label="Try these"></div>
+        <p class="hint">Move the light</p>
+        <a class="pill" href="https://github.com/xi-kki/pegwatch" rel="noopener"
+          >Open source on GitHub →</a
+        >
       </section>
 
-      <section class="start" aria-label="Start here">
-        <div>
-          <h2>New to Robinhood Chain?</h2>
-          <p>Six short answers in plain English. Tap one to read it above.</p>
-        </div>
-        <div class="learn">
-          <button type="button" data-q="What is Robinhood?">
-            <b>What is Robinhood Chain?</b><span>The blockchain that holds stock tokens.</span
-            ><i aria-hidden="true">&rarr;</i>
-          </button>
-          <button type="button" data-q="What is a Stock Token?">
-            <b>What is a Stock Token?</b><span>It follows a stock but is not a share.</span
-            ><i aria-hidden="true">&rarr;</i>
-          </button>
-          <button type="button" data-q="What is a fair price?">
-            <b>What is a fair price?</b><span>Why prices drift and what to watch.</span
-            ><i aria-hidden="true">&rarr;</i>
-          </button>
-          <button type="button" data-q="How do I buy?">
-            <b>How do I buy one?</b><span>Wallet, network, swap, step by step.</span
-            ><i aria-hidden="true">&rarr;</i>
-          </button>
-          <button type="button" data-q="Buy $50,000 of NVDA">
-            <b>Planning a big trade?</b><span>See the price impact and the best size.</span
-            ><i aria-hidden="true">&rarr;</i>
-          </button>
-          <button type="button" data-q="What can go wrong?">
-            <b>What can go wrong?</b><span>Fakes, thin pools and rules.</span
-            ><i aria-hidden="true">&rarr;</i>
-          </button>
+      <section class="result" id="answers" aria-label="Your check">
+        <div class="wrap">
+          <div id="result" class="result-slot" aria-live="polite">
+            <p class="empty">Your answer appears here. Search above, or try one of these.</p>
+            <div class="chips" id="chips" role="group" aria-label="Try these"></div>
+          </div>
         </div>
       </section>
+
+      <section class="how" aria-label="How Pegwatch checks">
+        <div class="wrap">
+          <h2>Three questions, answered in seconds.</h2>
+          <dl class="lines">
+            <div>
+              <dt>Real or a copy.</dt>
+              <dd>
+                We match the address against Robinhood's own list of Stock Tokens. Anything else is
+                not the real thing.
+              </dd>
+            </div>
+            <div>
+              <dt>Fair price or not.</dt>
+              <dd>
+                We compare the token's market price with the real stock, and tell you when the US
+                market is closed.
+              </dd>
+            </div>
+            <div>
+              <dt>Big or small.</dt>
+              <dd>
+                We estimate how much your trade moves the price, so you know the size that stays
+                fair.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="faq" id="faq" aria-label="Questions">
+        <div class="wrap">
+          <h2>New to Robinhood Chain?</h2>
+          <p class="lead">Short answers, in plain words. Open one, close it when you are done.</p>
+          <div class="acc" id="acc"></div>
+
+          <form class="ask" id="ask" autocomplete="off">
+            <label for="aq">Still have a question?</label>
+            <div class="ask-row">
+              <input id="aq" type="text" placeholder="Ask in your own words" maxlength="200" />
+              <button type="submit">Ask</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <div class="wrap">
+          <p>
+            Stock Tokens are tokenised debt securities issued by Robinhood Assets (Jersey) Limited.
+            They give economic exposure to a stock but are not shares. Pegwatch is an independent,
+            read-only tool. It is not financial advice and is not affiliated with or endorsed by
+            Robinhood. Prices can be late or wrong. Check before you trade.
+          </p>
+          <p class="credits">
+            Head scan by Lee Perry-Smith (Infinite Realities), CC BY 3.0, via the three.js examples.
+            Built with three.js.
+            <a href="https://github.com/xi-kki/pegwatch" rel="noopener">Source on GitHub</a>
+          </p>
+        </div>
+      </footer>
     </main>
 
-    <footer>
-      <p>
-        Stock Tokens are debt securities issued by Robinhood Assets (Jersey) Limited. They track a
-        stock but are not shares. Pegwatch is an independent, read-only tool. It is not financial
-        advice and is not affiliated with or endorsed by Robinhood. Prices can be stale or wrong.
-        Check before you trade.
-      </p>
-    </footer>
+    <dialog class="lesson" id="lesson" aria-labelledby="lesson-title">
+      <div class="lesson-body">
+        <button class="x" id="lesson-close" type="button" aria-label="Close">Close</button>
+        <h3 id="lesson-title"></h3>
+        <div id="lesson-content"></div>
+      </div>
+    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

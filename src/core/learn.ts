@@ -38,7 +38,7 @@ export const TOPICS: Record<string, Topic> = {
     steps: [
       'Get a wallet: Robinhood Wallet, MetaMask or Rabby. Keep your secret phrase offline and never share it.',
       'Add the network: Robinhood Chain, Chain ID 4663, RPC https://rpc.mainnet.chain.robinhood.com, coin ETH, explorer robinhoodchain.blockscout.com. Robinhood Wallet already has it.',
-      'Put money on the chain: you need USDG (a dollar coin) or ETH on Robinhood Chain, plus a little ETH for fees. Money on Base, Arbitrum or Ethereum can be bridged over. A bridge costs roughly 0.06% to 1%, depending on the route.',
+      'Put money on the chain: you need USDG (a dollar coin) or ETH on Robinhood Chain, plus a little ETH for fees. Money on Base, Arbitrum or Ethereum can be bridged over. Bridging costs a small fee.',
       'Find the real token: paste the address into Pegwatch first. Anyone can copy a ticker like NVDA, so only trust an address on the official list.',
       'Swap on Uniswap or in Robinhood Wallet: pay with USDG, receive the token. Pools against USDG are usually the deepest.',
       'Check the price before you confirm: if Pegwatch says the gap is small, fair. Buy when the US stock market is open for the tightest prices.',
@@ -50,17 +50,25 @@ export const TOPICS: Record<string, Topic> = {
     lines: [
       'A fair price means the token costs about the same as the real stock. The real stock price is the "peg". The gap is how far the token is from it.',
       'Under 0.5% is normal. Between 0.5% and 2% you are paying extra. Over 2% is a warning sign.',
-      'Why gaps happen: the US stock market is closed on nights and weekends, so the real price is frozen while the token keeps trading. Weekend prices are often a bit higher.',
-      'Pools can be thin. A small pool has few coins in it, so one buy moves the price. The token price can drift away from the stock, and in one real case a token hit 4.6 times the stock price.',
+      'Why gaps happen: the US stock market is closed on nights and weekends, so the real price is frozen while the token keeps trading. Gaps are more common when the market is closed.',
+      'Pools can be thin. A small pool has few coins in it, so one buy moves the price. The token price can drift away from the stock.',
       'Only a few approved firms can create new tokens, so ordinary traders cannot quickly bring a high price back down.',
-      'Fees add up: each swap costs a pool fee (about 0.05% to 0.3%), plus the gap. Buying and selling can cost around 1% in total.',
+      'Costs add up: each swap pays a small pool fee, plus any gap and price impact.',
       'Tips: trade when the US market is open, use small amounts, and look at the gap before every trade.',
     ],
     facts: [
       ['Fair', 'under 0.5% gap'],
       ['A little off', '0.5% to 2%'],
       ['Warning', 'over 2%'],
-      ['Pool fee', '0.05% to 0.3% each way'],
+      ['Our rule', 'Pegwatch bands, not Robinhood'],
+    ],
+  },
+  'big-trades': {
+    title: 'Can I trade big sizes?',
+    lines: [
+      'A pool holds a limited amount of money. A big trade uses up part of it and moves the price against you.',
+      'Pegwatch estimates that price impact from the pool’s liquidity and shows the largest size that stays fair.',
+      'For big sizes, split the order into smaller swaps over time, or look for a deeper venue. This is an estimate, not a quote.',
     ],
   },
   risks: {
@@ -69,7 +77,7 @@ export const TOPICS: Record<string, Topic> = {
       'Fake tokens: copycats use real tickers. Always check the contract address against the official list.',
       'Not shares: if Robinhood Assets (Jersey) Limited has a problem, a Stock Token holder is an ordinary creditor.',
       'Price gaps: closed markets and thin pools can make you overpay or sell too low.',
-      'Rules: Robinhood can pause a token or block a wallet. Laws and taxes for these tokens are still unclear in many countries.',
+      'Rules: laws and taxes for these tokens are still unclear in many countries.',
       'Scams: fake apps, fake support numbers and "claim" links. Robinhood has no phone support for chain problems.',
       'Pegwatch is a free tool, not advice. Prices can be late or wrong.',
     ],
@@ -88,6 +96,7 @@ export const WELCOME: Topic = {
 };
 
 const RULES: Array<[string, RegExp]> = [
+  ['big-trades', /\b(big|large|huge)\b.*\b(trade|size|order)s?\b|slippage|price impact/i],
   ['how-to-buy', /\bhow\b.*\b(buy|purchase|get|invest)\b|\bbuy(ing)?\b.*\bstock tokens?\b/i],
   ['fair-price', /fair( price)?|premium|discount|weekend|why.*(price|gap|differ)|peg\b|the gap/i],
   ['risks', /\brisk|safe\b|scam|danger|what can go wrong|trust/i],

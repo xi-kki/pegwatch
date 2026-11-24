@@ -1,25 +1,77 @@
 import './style.css';
 import { answer, type Answer, type Deps } from './core/answer';
 import { getAssets, getPool, getQuote, type Asset } from './core/api';
-import { WELCOME } from './core/learn';
+import { TOPICS } from './core/learn';
 import { parseQuery } from './core/query';
+import { startHero } from './hero/scene';
 import { gauge } from './ui/gauge';
 
-const log = document.getElementById('log') as HTMLOListElement;
-const form = document.getElementById('form') as HTMLFormElement;
-const input = document.getElementById('q') as HTMLInputElement;
-const chips = document.getElementById('chips') as HTMLDivElement;
-const submit = form.querySelector('button') as HTMLButtonElement;
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// ---------- theme (dark by default, light on request) ----------
+const root = document.documentElement;
+const themeBtn = $<HTMLButtonElement>('theme');
+let light = localStorage.getItem('pw-theme') === 'light';
+const paintTheme = () => {
+  root.dataset.theme = light ? 'light' : 'dark';
+  themeBtn.textContent = light ? 'Dark' : 'Light';
+  themeBtn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', light ? '#f3f1ea' : '#0f110d');
+};
+paintTheme();
+
+const hero = startHero(
+  {
+    hero: $('hero'),
+    page: $('page'),
+    stage: $('stage'),
+    loader: $('loader'),
+    ring: document.getElementById('ring') as unknown as SVGElement,
+    count: $('count'),
+    label: $('label'),
+  },
+  light,
+);
+themeBtn.addEventListener('click', () => {
+  light = !light;
+  localStorage.setItem('pw-theme', light ? 'light' : 'dark');
+  paintTheme();
+  hero.setTheme(light);
+});
+
+// ---------- small DOM helpers ----------
+function facts(list: Array<[string, string]>): HTMLElement {
+  const dl = document.createElement('dl');
+  dl.className = 'facts';
+  for (const [k, v] of list) {
+    const box = document.createElement('div');
+    const dt = document.createElement('dt');
+    dt.textContent = k;
+    const dd = document.createElement('dd');
+    dd.textContent = v;
+    box.append(dt, dd);
+    dl.appendChild(box);
+  }
+  return dl;
+}
+function steps(list: string[]): HTMLElement {
+  const ol = document.createElement('ol');
+  ol.className = 'steps';
+  for (const s of list) {
+    const li = document.createElement('li');
+    li.textContent = s;
+    ol.appendChild(li);
+  }
+  return ol;
+}
+
+// ---------- answers ----------
 let assets: Asset[] = [];
 const ready = getAssets().then((a) => (assets = a));
-
-function li(cls: string): HTMLLIElement {
-  const n = document.createElement('li');
-  n.className = cls;
-  log.appendChild(n);
-  return n;
-}
+const result = $('result');
 
 function renderCard(host: HTMLElement, a: Answer) {
   host.className = 'card';
@@ -34,59 +86,112 @@ function renderCard(host: HTMLElement, a: Answer) {
     img.width = 40;
     img.height = 40;
     img.referrerPolicy = 'no-referrer';
-    img.loading = 'lazy';
     head.appendChild(img);
   }
-  const h = document.createElement('h2');
+  const h = document.createElement('h3');
   h.textContent = a.title;
   head.appendChild(h);
   host.appendChild(head);
-  if (typeof a.gapPct === 'number') host.appendChild(gauge(a.gapPct));
+  if (typeof a.gapPct === 'number') {
+    host.appendChild(gauge(a.gapPct));
+  }
   for (const line of a.lines) {
     const p = document.createElement('p');
     p.textContent = line;
     host.appendChild(p);
   }
   if (a.steps?.length) {
-    const ol = document.createElement('ol');
-    ol.className = 'steps';
-    for (const s of a.steps) {
-      const item = document.createElement('li');
-      item.textContent = s;
-      ol.appendChild(item);
-    }
-    host.appendChild(ol);
+    host.appendChild(steps(a.steps));
   }
   if (a.facts.length) {
-    const dl = document.createElement('dl');
-    dl.className = 'facts';
-    for (const [k, v] of a.facts) {
-      const box = document.createElement('div');
-      const dt = document.createElement('dt');
-      dt.textContent = k;
-      const dd = document.createElement('dd');
-      dd.textContent = v;
-      box.append(dt, dd);
-      dl.appendChild(box);
-    }
-    host.appendChild(dl);
+    host.appendChild(facts(a.facts));
   }
 }
 
-async function ask(text: string) {
+// ---------- lessons: closable popup and accordion ----------
+const dialog = $<HTMLDialogElement>('lesson');
+let opener: HTMLElement | null = null;
+function lessonBody(id: string): HTMLElement | null {
+  const t = TOPICS[id];
+  if (!t) {
+    return null;
+  }
+  const wrap = document.createElement('div');
+  for (const line of t.lines) {
+    const p = document.createElement('p');
+    p.textContent = line;
+    wrap.appendChild(p);
+  }
+  if (t.steps) {
+    wrap.appendChild(steps(t.steps));
+  }
+  if (t.facts?.length) {
+    wrap.appendChild(facts(t.facts));
+  }
+  return wrap;
+}
+function openLesson(id: string) {
+  const t = TOPICS[id];
+  const body = lessonBody(id);
+  if (!t || !body) {
+    return;
+  }
+  opener = document.activeElement as HTMLElement | null;
+  $('lesson-title').textContent = t.title;
+  $('lesson-content').replaceChildren(body);
+  if (!dialog.open) {
+    dialog.showModal();
+  }
+}
+$('lesson-close').addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', (e) => {
+  if (e.target === dialog) {
+    dialog.close();
+  }
+});
+dialog.addEventListener('close', () => opener?.focus?.());
+
+const acc = $('acc');
+for (const id of ['robinhood', 'stock-token', 'fair-price', 'big-trades', 'how-to-buy', 'risks']) {
+  const t = TOPICS[id];
+  const body = lessonBody(id);
+  if (!t || !body) {
+    continue;
+  }
+  const d = document.createElement('details');
+  d.setAttribute('name', 'faq');
+  const s = document.createElement('summary');
+  s.textContent = t.title;
+  const b = document.createElement('div');
+  b.className = 'body';
+  b.appendChild(body);
+  d.append(s, b);
+  acc.appendChild(d);
+}
+
+// ---------- one search for checks and questions ----------
+async function ask(text: string, from: 'hero' | 'faq') {
   const q = text.trim();
-  if (!q) return;
-  submit.disabled = true;
-  const u = li('msg-user');
-  u.textContent = q;
-  const out = li('card');
+  if (!q) {
+    return;
+  }
+  await ready.catch(() => undefined);
+  const intent = parseQuery(q, new Set(assets.map((a) => a.tokenSymbol)));
+  if (intent.kind === 'topic' || intent.kind === 'help') {
+    openLesson(intent.kind === 'topic' ? intent.topic : 'robinhood');
+    return;
+  }
+  result.replaceChildren();
+  const out = document.createElement('div');
+  out.className = 'card';
   out.innerHTML =
     '<div class="skel" role="status" aria-label="Checking"><i></i><i></i><i></i></div>';
-  out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  result.appendChild(out);
+  if (from === 'hero') {
+    $('answers').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
   try {
-    await ready;
     const deps: Deps = { assets, getQuote, getPool, now: () => new Date() };
-    const intent = parseQuery(q, new Set(assets.map((a) => a.tokenSymbol)));
     renderCard(out, await answer(intent, deps));
   } catch {
     renderCard(out, {
@@ -97,51 +202,31 @@ async function ask(text: string) {
       ],
       facts: [],
     });
-  } finally {
-    submit.disabled = false;
-    out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 }
 
-form.addEventListener('submit', (e) => {
+$('form').addEventListener('submit', (e) => {
   e.preventDefault();
-  const v = input.value;
-  input.value = '';
-  void ask(v);
+  const i = $<HTMLInputElement>('q');
+  const v = i.value;
+  i.value = '';
+  i.blur();
+  void ask(v, 'hero');
+});
+$('ask').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const i = $<HTMLInputElement>('aq');
+  const v = i.value;
+  i.value = '';
+  void ask(v, 'faq');
 });
 
-for (const text of [
-  'Is NVDA fairly priced?',
-  'Buy $50,000 of NVDA',
-  'I hold 10 TSLA',
-  'What is Robinhood?',
-  'What is a Stock Token?',
-  'What is a fair price?',
-  'How do I buy?',
-  'What can go wrong?',
-]) {
+const chips = $('chips');
+for (const text of ['NVDA', 'Buy $50,000 of NVDA', 'I hold 10 TSLA', 'What is a Stock Token?']) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'chip';
   b.textContent = text;
-  b.addEventListener('click', () => void ask(text));
+  b.addEventListener('click', () => void ask(text, 'hero'));
   chips.appendChild(b);
 }
-
-renderCard(li('card'), { title: WELCOME.title, level: 'info', lines: WELCOME.lines, facts: [] });
-
-document.addEventListener('click', (e) => {
-  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-q]');
-  if (!el?.dataset.q) return;
-  document.getElementById('log')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  void ask(el.dataset.q);
-});
-
-void ready.catch(() => {
-  renderCard(li('card'), {
-    title: 'Price list unavailable',
-    level: 'info',
-    lines: ['Could not load Robinhood’s official token list. Refresh to retry.'],
-    facts: [],
-  });
-});
