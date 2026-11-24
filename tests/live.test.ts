@@ -7,8 +7,9 @@ import { parseQuery } from '../src/core/query';
 const map = (u: string) =>
   u.startsWith('/rh/')
     ? 'https://api.robinhood.com' + u.slice(3)
-    : u.startsWith('/gt/')
-      ? 'https://api.geckoterminal.com/api/v2' + u.slice(3)
+    : u.startsWith('/api/pool?address=')
+      ? 'https://api.geckoterminal.com/api/v2/networks/robinhood/tokens/' +
+        u.slice('/api/pool?address='.length)
       : u;
 const real = globalThis.fetch;
 

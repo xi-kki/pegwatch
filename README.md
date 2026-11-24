@@ -47,9 +47,9 @@ Pegwatch is for the person holding one. It answers in plain words, with no walle
 
 ```mermaid
 flowchart LR
-  U[Browser] -->|same-origin| V[Vercel edge<br/>3 read-only rewrites]
+  U[Browser] -->|same-origin| V[Vercel<br/>2 read-only rewrites + 1 validated function]
   V -->|/rh/rhj/assets<br/>/rh/rhj/prices/:symbol| R[Robinhood public API]
-  V -->|/gt/networks/robinhood/tokens/:addr| G[GeckoTerminal]
+  V -->|/api/pool?address=0x...| G[GeckoTerminal]
   U --> C[src/core<br/>query, verdict, trade, answer]
 ```
 
@@ -75,7 +75,7 @@ Trade impact is a constant-product estimate from total pool liquidity. Concentra
 
 ## Security
 
-- Three fixed read-only proxy routes. Everything else returns 404 (verified on the live site).
+- Two fixed read-only rewrites and one validated function (`/api/pool` accepts only a strict `0x` + 40 hex address). Everything else returns 404 (verified on the live site).
 - Strict `Content-Security-Policy` (`script-src 'self'`, no inline scripts, fonts and images only from self and `cdn.robinhood.com`), plus HSTS, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`.
 - All user input is parsed by regex, never evaluated. All output is rendered with `textContent`, never `innerHTML` for external data.
 - Zero runtime dependencies. `npm audit --omit=dev` reports 0 vulnerabilities.

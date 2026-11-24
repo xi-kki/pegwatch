@@ -68,7 +68,7 @@ export async function getQuote(symbol: string): Promise<Quote> {
 
 export async function getPool(address: string): Promise<Pool> {
   try {
-    const raw = await getJson<any>(`/gt/networks/robinhood/tokens/${address}`);
+    const raw = await getJson<any>(`/api/pool?address=${encodeURIComponent(address)}`);
     const a = raw?.data?.attributes;
     const p = Number(a?.price_usd);
     const r = Number(a?.total_reserve_in_usd);

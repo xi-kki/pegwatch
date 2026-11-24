@@ -9,10 +9,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/rh/, ''),
       },
-      '/gt': {
+      '/api/pool': {
         target: 'https://api.geckoterminal.com',
         changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/gt/, '/api/v2'),
+        headers: { accept: 'application/json;version=20230302' },
+        rewrite: (p) => p.replace(/^\/api\/pool\?address=/, '/api/v2/networks/robinhood/tokens/'),
       },
     },
   },
