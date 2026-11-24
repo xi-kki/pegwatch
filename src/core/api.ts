@@ -6,6 +6,8 @@ export interface Asset {
   pendingMultiplier: string;
   status: string;
   contract: string;
+  /** Robinhood CDN logo, only kept if it is on cdn.robinhood.com. */
+  logoUrl?: string;
 }
 
 export interface Quote {
@@ -43,6 +45,10 @@ export async function getAssets(): Promise<Asset[]> {
       pendingMultiplier: String(a.pendingMultiplier ?? ''),
       status: String(a.status),
       contract: String(a.deployments?.find((d: any) => d.chainId === 4663)?.contractAddress ?? ''),
+      logoUrl:
+        typeof a.logoUrl === 'string' && a.logoUrl.startsWith('https://cdn.robinhood.com/')
+          ? a.logoUrl
+          : undefined,
     }))
     .filter((a) => a.contract);
   assetCache = { at: Date.now(), data };
@@ -50,7 +56,9 @@ export async function getAssets(): Promise<Asset[]> {
 }
 
 export async function getQuote(symbol: string): Promise<Quote> {
-  const raw = await getJson<{ quotes: Array<Record<string, any>> }>(`/rh/rhj/prices/${encodeURIComponent(symbol)}`);
+  const raw = await getJson<{ quotes: Array<Record<string, any>> }>(
+    `/rh/rhj/prices/${encodeURIComponent(symbol)}`,
+  );
   const q = raw.quotes?.[0];
   const bid = Number(q?.tokenBid);
   const ask = Number(q?.tokenAsk);

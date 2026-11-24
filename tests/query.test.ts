@@ -10,15 +10,26 @@ describe('parseQuery', () => {
   });
   it('detects a bare ticker', () => {
     expect(parseQuery('nvda', known)).toEqual({ kind: 'ticker', ticker: 'NVDA' });
-    expect(parseQuery('Is $TSLA fairly priced?', known)).toEqual({ kind: 'ticker', ticker: 'TSLA' });
+    expect(parseQuery('Is $TSLA fairly priced?', known)).toEqual({
+      kind: 'ticker',
+      ticker: 'TSLA',
+    });
   });
   it('does not match short tickers inside normal words', () => {
     expect(parseQuery('what is a stock token', known).kind).toBe('topic');
     expect(parseQuery('turn it on', known).kind).toBe('unknown');
   });
   it('detects holdings', () => {
-    expect(parseQuery('I hold 10 TSLA', known)).toEqual({ kind: 'holding', amount: 10, ticker: 'TSLA' });
-    expect(parseQuery('i own 2.5 nvda tokens', known)).toEqual({ kind: 'holding', amount: 2.5, ticker: 'NVDA' });
+    expect(parseQuery('I hold 10 TSLA', known)).toEqual({
+      kind: 'holding',
+      amount: 10,
+      ticker: 'TSLA',
+    });
+    expect(parseQuery('i own 2.5 nvda tokens', known)).toEqual({
+      kind: 'holding',
+      amount: 2.5,
+      ticker: 'NVDA',
+    });
   });
   it('help and empty', () => {
     expect(parseQuery('', known).kind).toBe('help');

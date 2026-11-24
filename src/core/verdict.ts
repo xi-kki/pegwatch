@@ -50,18 +50,55 @@ export function maxTradeUsd(reserveUsd: number, targetPct = 0.5): number {
  * Concentrated-liquidity pools can be deeper and liquidity can be split across venues, so this is an estimate.
  */
 export function judgeTrade(usd: number, reserveUsd: number | null | undefined): TradeVerdict {
-  if (!reserveUsd || reserveUsd <= 0 || !(usd > 0))
-    return { level: 'unknown', impactPct: null, maxUsd: null, chunks: 1, headline: 'No liquidity data', detail: 'Could not read pool depth for this token, so I cannot size the trade. Try a small test swap first.' };
+  if (
+    !reserveUsd ||
+    !Number.isFinite(reserveUsd) ||
+    reserveUsd <= 0 ||
+    !Number.isFinite(usd) ||
+    !(usd > 0) ||
+    usd > 1e12
+  )
+    return {
+      level: 'unknown',
+      impactPct: null,
+      maxUsd: null,
+      chunks: 1,
+      headline: 'No liquidity data',
+      detail:
+        'Could not read pool depth for this token, so I cannot size the trade. Try a small test swap first.',
+    };
   const q = reserveUsd / 2;
   const eff = usd * (1 - POOL_FEE);
   const impactPct = (eff / (q + eff)) * 100;
   const maxUsd = maxTradeUsd(reserveUsd);
   const chunks = impactPct <= 0.5 ? 1 : Math.min(100, Math.ceil(usd / maxUsd));
   const head = `This trade would move the price about ${impactPct.toFixed(2)}%, plus the pool fee (up to 0.3%).`;
-  if (impactPct < 0.5) return { level: 'fair', impactPct, maxUsd, chunks, headline: 'Fine for this pool', detail: head };
+  if (impactPct < 0.5)
+    return {
+      level: 'fair',
+      impactPct,
+      maxUsd,
+      chunks,
+      headline: 'Fine for this pool',
+      detail: head,
+    };
   if (impactPct < 2)
-    return { level: 'slight', impactPct, maxUsd, chunks, headline: 'Split it up', detail: `${head} Split it into about ${chunks} smaller swaps to pay less.` };
-  return { level: 'far', impactPct, maxUsd, chunks, headline: 'Too big for one swap', detail: `${head} Split it into about ${chunks} smaller swaps, spread over time, or use a deeper venue.` };
+    return {
+      level: 'slight',
+      impactPct,
+      maxUsd,
+      chunks,
+      headline: 'Split it up',
+      detail: `${head} Split it into about ${chunks} smaller swaps to pay less.`,
+    };
+  return {
+    level: 'far',
+    impactPct,
+    maxUsd,
+    chunks,
+    headline: 'Too big for one swap',
+    detail: `${head} Split it into about ${chunks} smaller swaps, spread over time, or use a deeper venue.`,
+  };
 }
 
 interface JudgeInput {
@@ -82,8 +119,13 @@ export function judge({ market, reference, halted, marketOpen }: JudgeInput): Ve
     headline,
     detail,
   });
-  if (halted) return unknown('Trading is paused', 'The stock is halted right now. Do not trade until it resumes.');
-  if (reference === null) return unknown('No reference price', 'Could not get the real stock price. Try again soon.');
+  if (halted)
+    return unknown(
+      'Trading is paused',
+      'The stock is halted right now. Do not trade until it resumes.',
+    );
+  if (reference === null)
+    return unknown('No reference price', 'Could not get the real stock price. Try again soon.');
   if (market === null)
     return unknown(
       'No live market price',
@@ -97,9 +139,21 @@ export function judge({ market, reference, halted, marketOpen }: JudgeInput): Ve
   const note = marketOpen ? '' : CLOSED_NOTE;
 
   if (abs < 0.5)
-    return { level: 'fair', gapPct, direction, headline: 'Fair price', detail: `Market price is ${abs.toFixed(2)}% ${word} the real stock. That is normal.${note}` };
+    return {
+      level: 'fair',
+      gapPct,
+      direction,
+      headline: 'Fair price',
+      detail: `Market price is ${abs.toFixed(2)}% ${word} the real stock. That is normal.${note}`,
+    };
   if (abs < 2)
-    return { level: 'slight', gapPct, direction, headline: 'A little off', detail: `Market price is ${abs.toFixed(2)}% ${word} the real stock. You would pay extra on a buy or lose on a sell.${note}` };
+    return {
+      level: 'slight',
+      gapPct,
+      direction,
+      headline: 'A little off',
+      detail: `Market price is ${abs.toFixed(2)}% ${word} the real stock. You would pay extra on a buy or lose on a sell.${note}`,
+    };
   return {
     level: 'far',
     gapPct,

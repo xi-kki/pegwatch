@@ -12,7 +12,7 @@ export type Intent =
 const ADDRESS = /0x[a-fA-F0-9]{40}/;
 const TRADE = /\b(buy|sell|trade|swap|purchase)\b/i;
 const AMOUNT = /(\$)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|m|usd|dollars?)?(?![a-z])/i;
-const HOLDING =/(\d+(?:\.\d+)?)\s*(?:x\s*)?\$?([A-Za-z]{1,6})\b/g;
+const HOLDING = /(\d+(?:\.\d+)?)\s*(?:x\s*)?\$?([A-Za-z]{1,6})\b/g;
 
 /** Words in the raw query that look like a deliberate ticker (caps, $-prefixed, or the whole query). */
 function tickerCandidates(raw: string): string[] {

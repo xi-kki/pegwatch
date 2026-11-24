@@ -10,6 +10,7 @@ export interface Answer {
   lines: string[];
   facts: Array<[string, string]>;
   steps?: string[];
+  logo?: string;
   gapPct?: number | null;
 }
 
@@ -20,7 +21,8 @@ export interface Deps {
   now(): Date;
 }
 
-const usd = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: n < 10 ? 4 : 2 })}`;
+const usd = (n: number) =>
+  `$${n.toLocaleString('en-US', { maximumFractionDigits: n < 10 ? 4 : 2 })}`;
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export const HELP: Answer = {
@@ -45,12 +47,22 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       return HELP;
 
     case 'unknown':
-      return { ...HELP, title: 'I did not catch that', lines: ['Try a ticker (NVDA), a token address (0x…), "I hold 10 TSLA", or "how do I buy".'] };
+      return {
+        ...HELP,
+        title: 'I did not catch that',
+        lines: ['Try a ticker (NVDA), a token address (0x…), "I hold 10 TSLA", or "how do I buy".'],
+      };
 
     case 'topic': {
       const t = TOPICS[intent.topic];
       if (!t) return HELP;
-      return { title: t.title, level: 'info', lines: t.lines, steps: t.steps, facts: t.facts ?? [] };
+      return {
+        title: t.title,
+        level: 'info',
+        lines: t.lines,
+        steps: t.steps,
+        facts: t.facts ?? [],
+      };
     }
 
     case 'address': {
@@ -60,66 +72,140 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         return {
           title: `Real: ${hit.tokenSymbol}`,
           level: 'real',
-          lines: [`This is the official Robinhood Stock Token for ${hit.tokenName.replace(' • Robinhood Token', '')}.`],
-          facts: [['Contract', short(hit.contract)], ['Status', 'On Robinhood’s official list']],
+          lines: [
+            `This is the official Robinhood Stock Token for ${hit.tokenName.replace(' • Robinhood Token', '')}.`,
+          ],
+          facts: [
+            ['Contract', short(hit.contract)],
+            ['Status', 'On Robinhood’s official list'],
+          ],
+          logo: hit.logoUrl,
         };
       }
       const pool = await deps.getPool(intent.address);
       const copycat = pool.symbol ? bySymbol(pool.symbol.toUpperCase()) : undefined;
-      const lines = ['This address is NOT on Robinhood’s official Stock Token list. Do not treat it as the real stock.'];
-      if (copycat) lines.push(`It uses the ticker ${copycat.tokenSymbol}, but the real one is ${short(copycat.contract)}. This looks like a copy.`);
+      const lines = [
+        'This address is NOT on Robinhood’s official Stock Token list. Do not treat it as the real stock.',
+      ];
+      if (copycat)
+        lines.push(
+          `It uses the ticker ${copycat.tokenSymbol}, but the real one is ${short(copycat.contract)}. This looks like a copy.`,
+        );
       return {
         title: copycat ? 'Fake: lookalike ticker' : 'Not an official Stock Token',
         level: 'fake',
         lines,
-        facts: [['Contract', short(intent.address)], ['Name it claims', pool.name ?? 'unknown'], ['Official match', copycat ? copycat.contract : 'none']],
+        facts: [
+          ['Contract', short(intent.address)],
+          ['Name it claims', pool.name ?? 'unknown'],
+          ['Official match', copycat ? copycat.contract : 'none'],
+        ],
       };
     }
 
     case 'ticker': {
       const asset = bySymbol(intent.ticker);
-      if (!asset) return { ...HELP, title: `${intent.ticker} is not on the official list`, level: 'fake', lines: ['No official Robinhood Stock Token has that ticker.'] };
-      const [quote, pool] = await Promise.all([deps.getQuote(asset.tokenSymbol), deps.getPool(asset.contract)]);
+      if (!asset)
+        return {
+          ...HELP,
+          title: `${intent.ticker} is not on the official list`,
+          level: 'fake',
+          lines: ['No official Robinhood Stock Token has that ticker.'],
+        };
+      const [quote, pool] = await Promise.all([
+        deps.getQuote(asset.tokenSymbol),
+        deps.getPool(asset.contract),
+      ]);
       const open = isUsMarketOpen(deps.now());
-      const v = judge({ market: pool.priceUsd, reference: quote.tokenMid, halted: quote.halted, marketOpen: open });
+      const v = judge({
+        market: pool.priceUsd,
+        reference: quote.tokenMid,
+        halted: quote.halted,
+        marketOpen: open,
+      });
       const facts: Array<[string, string]> = [
         ['Real stock (token-adjusted)', quote.tokenMid ? usd(quote.tokenMid) : 'n/a'],
         ['Token market price', pool.priceUsd ? usd(pool.priceUsd) : 'n/a'],
         ['US market', open ? 'Open' : 'Closed'],
         ['Pool liquidity', pool.reserveUsd ? usd(pool.reserveUsd) : 'n/a'],
-        ['Fair trade size (under 0.5% impact)', pool.reserveUsd ? usd(Math.round(maxTradeUsd(pool.reserveUsd))) : 'n/a'],
+        [
+          'Fair trade size (under 0.5% impact)',
+          pool.reserveUsd ? usd(Math.round(maxTradeUsd(pool.reserveUsd))) : 'n/a',
+        ],
         ['Contract', short(asset.contract)],
       ];
       const lines = [v.detail];
-      if (v.level === 'slight' || v.level === 'far') lines.push('Ask "what is a fair price" to see why gaps happen and how to avoid overpaying.');
-      return { title: `${asset.tokenSymbol}: ${v.headline}`, level: v.level, lines, facts, gapPct: v.gapPct };
+      if (v.level === 'slight' || v.level === 'far')
+        lines.push(
+          'Ask "what is a fair price" to see why gaps happen and how to avoid overpaying.',
+        );
+      return {
+        title: `${asset.tokenSymbol}: ${v.headline}`,
+        level: v.level,
+        lines,
+        facts,
+        gapPct: v.gapPct,
+        logo: asset.logoUrl,
+      };
     }
 
     case 'trade': {
       const asset = bySymbol(intent.ticker);
-      if (!asset) return { ...HELP, title: `${intent.ticker} is not on the official list`, level: 'fake', lines: ['No official Robinhood Stock Token has that ticker.'] };
-      const [quote, pool] = await Promise.all([deps.getQuote(asset.tokenSymbol), deps.getPool(asset.contract)]);
+      if (!asset)
+        return {
+          ...HELP,
+          title: `${intent.ticker} is not on the official list`,
+          level: 'fake',
+          lines: ['No official Robinhood Stock Token has that ticker.'],
+        };
+      const [quote, pool] = await Promise.all([
+        deps.getQuote(asset.tokenSymbol),
+        deps.getPool(asset.contract),
+      ]);
       const price = pool.priceUsd ?? quote.tokenMid;
       const size = intent.usd ?? (intent.tokens && price ? intent.tokens * price : undefined);
-      if (!size) return { title: `${asset.tokenSymbol}: no price to size this trade`, level: 'unknown', lines: ['Could not read a price, so I cannot size the trade. Try again soon.'], facts: [] };
+      if (!size)
+        return {
+          title: `${asset.tokenSymbol}: no price to size this trade`,
+          level: 'unknown',
+          lines: ['Could not read a price, so I cannot size the trade. Try again soon.'],
+          facts: [],
+        };
       const t = judgeTrade(size, pool.reserveUsd);
       const lines = [t.detail];
       if (t.level === 'far' || size >= 100_000)
-        lines.push('For very large sizes, split the order over time, use limit orders, or look at a deeper venue such as the Lighter order book. Perpetual markets there are far deeper than the spot tokens.');
+        lines.push(
+          'For very large sizes, split the order over time, use limit orders, or look at a deeper venue such as the Lighter order book. Perpetual markets there are far deeper than the spot tokens.',
+        );
       lines.push('This is a rough estimate from total pool liquidity. Real depth can differ.');
       const facts: Array<[string, string]> = [
         ['Trade size', usd(size)],
         ['Pool liquidity', pool.reserveUsd ? usd(pool.reserveUsd) : 'n/a'],
         ['Est. price impact', t.impactPct === null ? 'n/a' : `${t.impactPct.toFixed(2)}%`],
-        ['Fair trade size (under 0.5% impact)', t.maxUsd === null ? 'n/a' : usd(Math.round(t.maxUsd))],
+        [
+          'Fair trade size (under 0.5% impact)',
+          t.maxUsd === null ? 'n/a' : usd(Math.round(t.maxUsd)),
+        ],
         ['Swaps to split into', String(t.chunks)],
       ];
-      return { title: `${asset.tokenSymbol}: ${t.headline}`, level: t.level, lines, facts };
+      return {
+        title: `${asset.tokenSymbol}: ${t.headline}`,
+        level: t.level,
+        lines,
+        facts,
+        logo: asset.logoUrl,
+      };
     }
 
     case 'holding': {
       const asset = bySymbol(intent.ticker);
-      if (!asset) return { ...HELP, title: `${intent.ticker} is not on the official list`, level: 'fake', lines: ['No official Robinhood Stock Token has that ticker.'] };
+      if (!asset)
+        return {
+          ...HELP,
+          title: `${intent.ticker} is not on the official list`,
+          level: 'fake',
+          lines: ['No official Robinhood Stock Token has that ticker.'],
+        };
       const shares = shareExposure(intent.amount, asset.currentMultiplier);
       const quote = await deps.getQuote(asset.tokenSymbol).catch(() => null);
       const facts: Array<[string, string]> = [
@@ -127,10 +213,22 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         ['Multiplier', Number(asset.currentMultiplier).toFixed(6)],
         ['Shares of exposure', shares.toFixed(6)],
       ];
-      if (quote?.tokenMid) facts.push(['Value at reference price', usd(intent.amount * quote.tokenMid)]);
-      const lines = [`${intent.amount} ${asset.tokenSymbol} tokens stand for ${shares.toFixed(6)} shares. Dividends and splits change the multiplier, not your token count.`];
-      if (asset.pendingMultiplier) lines.push('A multiplier change is scheduled. Your exposure will update when it takes effect.');
-      return { title: `${asset.tokenSymbol}: what you actually hold`, level: 'info', lines, facts };
+      if (quote?.tokenMid)
+        facts.push(['Value at reference price', usd(intent.amount * quote.tokenMid)]);
+      const lines = [
+        `${intent.amount} ${asset.tokenSymbol} tokens stand for ${shares.toFixed(6)} shares. Dividends and splits change the multiplier, not your token count.`,
+      ];
+      if (asset.pendingMultiplier)
+        lines.push(
+          'A multiplier change is scheduled. Your exposure will update when it takes effect.',
+        );
+      return {
+        title: `${asset.tokenSymbol}: what you actually hold`,
+        level: 'info',
+        lines,
+        facts,
+        logo: asset.logoUrl,
+      };
     }
   }
 }
