@@ -7,6 +7,20 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ### Added
 - Telegram bot on the same answer engine (planned)
 
+## [0.2.0] - 2026-11-25
+
+### Added
+- Full-screen WebGL hero: two dotted busts (botanist, then a head with dotted glasses after scrolling away and back), cursor light, light and dark themes
+- Token strip of Robinhood's official tokens, one tap to check
+- Official trading sessions (tradingCapabilities) and upcoming corporate actions
+- DexScreener cross-check, GoPlus safety flags for copycat tokens, Lighter order-book depth for large trades
+- Closable lesson popups and one-at-a-time FAQ accordions
+- Budget-phone mode: fewer dots, no dust, 1x pixels, frame-rate fallback, data-saver support
+
+### Security
+- Four validated server functions with strict input patterns, hard time limits on optional sources
+- CSP without inline styles or scripts; 0 production vulnerabilities
+
 ## [0.1.0] - 2026-11-24
 
 ### Added

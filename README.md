@@ -11,7 +11,7 @@ Is it the real token? Is the price fair? How big a trade can the pool take?
 ![Runtime deps](https://img.shields.io/badge/runtime%20deps-0-brightgreen)
 ![Network](https://img.shields.io/badge/Robinhood%20Chain-mainnet%20(4663)-5fe3a6)
 
-**[Live app](https://pegwatch-rust.vercel.app)**
+**[Live app](https://pegwatch-rust.vercel.app)** · [pegwatch-in.vercel.app](https://pegwatch-in.vercel.app)
 
 <img src="docs/screenshot-desktop.jpg" alt="Pegwatch hero on desktop: a dotted botanist bust with the search bar" width="760"><br><br><img src="docs/screenshot-male.jpg" alt="After scrolling down and back up, the hero swaps to a dotted bust with glasses" width="760"><br><br><img src="docs/screenshot-mobile.jpg" alt="Pegwatch on a phone" width="300">
 
@@ -47,10 +47,13 @@ Pegwatch is for the person holding one. It answers in plain words, with no walle
 
 ```mermaid
 flowchart LR
-  U[Browser] -->|same-origin| V[Vercel<br/>2 read-only rewrites + 1 validated function]
-  V -->|/rh/rhj/assets<br/>/rh/rhj/prices/:symbol| R[Robinhood public API]
-  V -->|/api/pool?address=0x...| G[GeckoTerminal]
-  U --> C[src/core<br/>query, verdict, trade, answer]
+  U[Browser] -->|same origin| V[Vercel<br/>3 read-only rewrites + 4 validated functions]
+  V -->|/rh/rhj/assets, prices, corporate-actions| R[Robinhood public API]
+  V -->|/api/pool| G[GeckoTerminal]
+  V -->|/api/dex| D[DexScreener]
+  V -->|/api/security| P[GoPlus]
+  V -->|/api/lighter| L[Lighter order books]
+  U --> C[src/core<br/>query, verdict, depth, answer]
 ```
 
 - **No backend code and no LLM.** Answers come from deterministic rules in `src/core` (pure, fully tested). Cost per question is zero.
@@ -73,12 +76,26 @@ flowchart LR
 
 Trade impact is a constant-product estimate from total pool liquidity. Concentrated-liquidity pools can be deeper and liquidity can be spread across venues, so treat it as a guide, not a quote.
 
+## Data sources
+
+| Source | Used for | Official |
+|---|---|---|
+| Robinhood `/rhj/assets` | The official token list, multiplier, trading sessions, logos | Yes |
+| Robinhood `/rhj/prices` | Reference price of the real stock, trading halts | Yes |
+| Robinhood `/rhj/corporate-actions` | Upcoming dividends and splits | Yes |
+| GeckoTerminal | Token market price and pool liquidity | No |
+| DexScreener | Price cross-check and deepest pool | No |
+| GoPlus | Safety flags for copycat tokens (honeypot, taxes, hidden owner) | No |
+| Lighter | Order-book depth for large trades | No |
+
+Every optional source has a hard time limit and fails to nothing, so a slow or down source never blocks an answer.
+
 ## Security
 
-- Two fixed read-only rewrites and one validated function (`/api/pool` accepts only a strict `0x` + 40 hex address). Everything else returns 404 (verified on the live site).
-- Strict `Content-Security-Policy` (`script-src 'self'`, no inline scripts, fonts and images only from self and `cdn.robinhood.com`), plus HSTS, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`.
-- All user input is parsed by regex, never evaluated. All output is rendered with `textContent`, never `innerHTML` for external data.
-- Zero runtime dependencies. `npm audit --omit=dev` reports 0 vulnerabilities.
+- Three fixed read-only rewrites and four validated functions (`/api/pool`, `/api/dex`, `/api/security`, `/api/lighter`). Each accepts only a strict `0x` + 40 hex address or a short ticker. Everything else returns 404 or 400 (verified on the live site).
+- Strict `Content-Security-Policy` (`script-src 'self'`, no inline scripts or styles, fonts and models from self, images only from self and `cdn.robinhood.com`), plus HSTS, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`.
+- All user input is parsed by regex, never evaluated, and fuzz-tested against hostile strings. External data is rendered with `textContent`. The only `innerHTML` is a static loading skeleton.
+- One runtime dependency (three.js, self-hosted). `npm audit --omit=dev` reports 0 vulnerabilities. CI runs a secrets scan (gitleaks), Dependabot watches the rest.
 - See [SECURITY.md](SECURITY.md) to report a problem.
 
 ## Run it locally
@@ -112,10 +129,12 @@ docs/        screenshots
 ## Roadmap
 
 - [x] Real or fake token check against the official list
-- [x] Fair-price verdict with closed-market warning
-- [x] Trade-size impact estimate
-- [x] Multiplier-aware exposure
-- [x] Plain-English lessons
+- [x] Fair-price verdict with the real Robinhood trading session
+- [x] Trade-size impact from pool depth, with Lighter order-book depth
+- [x] Multiplier-aware exposure and upcoming corporate actions
+- [x] Safety flags for copycat tokens, price cross-check
+- [x] Plain-English lessons, light and dark themes, budget-phone mode
+- [ ] On-chain reads: Chainlink feed freshness and exact multiplier change times
 - [ ] Telegram bot on the same answer engine
 - [ ] Price-gap alerts
 - [ ] Tax-ready history that understands the multiplier

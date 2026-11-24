@@ -12,10 +12,10 @@ You can expect an acknowledgement within 7 days.
 
 ## Design choices that reduce risk
 
-- Only three fixed upstream routes are proxied. Any other path returns 404.
+- Only three fixed Robinhood rewrites and four validated functions (`/api/pool`, `/api/dex`, `/api/security`, `/api/lighter`) reach upstreams. Any other path returns 404, bad input returns 400.
 - Strict Content-Security-Policy with no inline scripts; HSTS, `nosniff`, `X-Frame-Options: DENY`, `no-referrer`.
 - User text is parsed, never evaluated. External data is rendered with `textContent`.
-- No runtime dependencies. Dependabot watches dev dependencies and GitHub Actions.
+- One runtime dependency (three.js, self-hosted). Dependabot watches dependencies and GitHub Actions.
 - No secrets in the repository. CI fails on patterns that look like secrets.
 
 ## Not a financial product
