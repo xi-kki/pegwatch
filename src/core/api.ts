@@ -52,8 +52,11 @@ export interface Lighter {
   asks: Level2;
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { headers: { accept: 'application/json' } });
+async function getJson<T>(url: string, timeoutMs = 0): Promise<T> {
+  const res = await fetch(url, {
+    headers: { accept: 'application/json' },
+    signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
+  });
   if (!res.ok) {
     throw new Error(`${res.status} ${url}`);
   }
@@ -63,7 +66,7 @@ async function getJson<T>(url: string): Promise<T> {
 /** Optional sources never break an answer: any failure becomes null. */
 async function optional<T>(url: string): Promise<T | null> {
   try {
-    return await getJson<T>(url);
+    return await getJson<T>(url, 4000);
   } catch {
     return null;
   }
@@ -116,7 +119,7 @@ export async function getQuote(symbol: string): Promise<Quote> {
 
 export async function getPool(address: string): Promise<Pool> {
   try {
-    const raw = await getJson<any>(`/api/pool?address=${encodeURIComponent(address)}`);
+    const raw = await getJson<any>(`/api/pool?address=${encodeURIComponent(address)}`, 8000);
     const a = raw?.data?.attributes;
     const p = Number(a?.price_usd);
     const r = Number(a?.total_reserve_in_usd);
