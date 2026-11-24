@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/rh/:path*", "destination": "https://api.robinhood.com/:path*" },
+    { "source": "/gt/:path*", "destination": "https://api.geckoterminal.com/api/v2/:path*" }
+  ],
+  "headers": [
+    { "source": "/rh/rhj/assets", "headers": [{ "key": "Cache-Control", "value": "public, s-maxage=300, stale-while-revalidate=600" }] },
+    { "source": "/rh/rhj/prices/:symbol", "headers": [{ "key": "Cache-Control", "value": "public, s-maxage=15, stale-while-revalidate=30" }] },
+    { "source": "/gt/networks/:path*", "headers": [{ "key": "Cache-Control", "value": "public, s-maxage=60, stale-while-revalidate=120" }] }
+  ]
+}
