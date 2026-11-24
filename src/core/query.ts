@@ -4,12 +4,15 @@ export type Intent =
   | { kind: 'address'; address: string }
   | { kind: 'holding'; amount: number; ticker: string }
   | { kind: 'ticker'; ticker: string }
+  | { kind: 'trade'; ticker: string; usd?: number; tokens?: number }
   | { kind: 'topic'; topic: string }
   | { kind: 'help' }
   | { kind: 'unknown' };
 
 const ADDRESS = /0x[a-fA-F0-9]{40}/;
-const HOLDING = /(\d+(?:\.\d+)?)\s*(?:x\s*)?\$?([A-Za-z]{1,6})\b/g;
+const TRADE = /\b(buy|sell|trade|swap|purchase)\b/i;
+const AMOUNT = /(\$)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|m|usd|dollars?)?(?![a-z])/i;
+const HOLDING =/(\d+(?:\.\d+)?)\s*(?:x\s*)?\$?([A-Za-z]{1,6})\b/g;
 
 /** Words in the raw query that look like a deliberate ticker (caps, $-prefixed, or the whole query). */
 function tickerCandidates(raw: string): string[] {
@@ -26,6 +29,20 @@ export function parseQuery(input: string, known: ReadonlySet<string>): Intent {
 
   const addr = raw.match(ADDRESS);
   if (addr) return { kind: 'address', address: addr[0] };
+
+  if (TRADE.test(raw)) {
+    const ticker = (raw.match(/\$?[A-Za-z]{1,6}\b/g) ?? [])
+      .map((w) => w.replace('$', '').toUpperCase())
+      .find((t) => known.has(t) && (t.length >= 3 || raw.includes(t)));
+    const m = raw.match(AMOUNT);
+    if (ticker && m) {
+      const n = Number(m[2]!.replace(/,/g, ''));
+      const unit = (m[3] ?? '').toLowerCase();
+      const mult = unit === 'k' ? 1e3 : unit === 'm' ? 1e6 : 1;
+      if (m[1] || unit) return { kind: 'trade', ticker, usd: n * mult };
+      return { kind: 'trade', ticker, tokens: n };
+    }
+  }
 
   for (const m of raw.matchAll(HOLDING)) {
     const ticker = m[2]!.toUpperCase();

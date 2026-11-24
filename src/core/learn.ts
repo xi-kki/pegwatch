@@ -66,6 +66,17 @@ export const TOPICS: Record<string, Topic> = {
   },
 };
 
+/** Shown when the page first opens. */
+export const WELCOME: Topic = {
+  title: 'Welcome. Here is the 30-second version.',
+  lines: [
+    'Robinhood Chain is a blockchain made by Robinhood, the US investing app. It is where "Stock Tokens" live: digital coins that follow the price of real stocks like NVIDIA or Tesla.',
+    'A Stock Token is not a share. You own no part of the company. It is a note from Robinhood that copies the stock price, and its price can drift away from the real one.',
+    'Anyone can make a token on this chain, so fakes with real tickers exist. Pegwatch checks if a token is the real one, if its price is fair, and how big a trade the pool can take.',
+    'Tap a card below, or type a ticker like NVDA.',
+  ],
+};
+
 const RULES: Array<[string, RegExp]> = [
   ['how-to-buy', /\bhow\b.*\b(buy|purchase|get|invest)\b|\bbuy(ing)?\b.*\bstock tokens?\b/i],
   ['fair-price', /fair( price)?|premium|discount|weekend|why.*(price|gap|differ)|peg\b|the gap/i],

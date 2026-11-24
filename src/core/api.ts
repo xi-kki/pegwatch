@@ -17,6 +17,8 @@ export interface Quote {
 
 export interface Pool {
   priceUsd: number | null;
+  /** Total pool liquidity in USD across the token's pools (GeckoTerminal). */
+  reserveUsd?: number | null;
   name: string | null;
   symbol: string | null;
 }
@@ -61,12 +63,14 @@ export async function getPool(address: string): Promise<Pool> {
     const raw = await getJson<any>(`/gt/networks/robinhood/tokens/${address}`);
     const a = raw?.data?.attributes;
     const p = Number(a?.price_usd);
+    const r = Number(a?.total_reserve_in_usd);
     return {
       priceUsd: Number.isFinite(p) && p > 0 ? p : null,
+      reserveUsd: Number.isFinite(r) && r > 0 ? r : null,
       name: a?.name ?? null,
       symbol: a?.symbol ?? null,
     };
   } catch {
-    return { priceUsd: null, name: null, symbol: null };
+    return { priceUsd: null, reserveUsd: null, name: null, symbol: null };
   }
 }

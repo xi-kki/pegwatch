@@ -1,6 +1,7 @@
 import './style.css';
 import { answer, type Answer, type Deps } from './core/answer';
 import { getAssets, getPool, getQuote, type Asset } from './core/api';
+import { WELCOME } from './core/learn';
 import { parseQuery } from './core/query';
 import { gauge } from './ui/gauge';
 
@@ -93,7 +94,7 @@ form.addEventListener('submit', (e) => {
   void ask(v);
 });
 
-for (const text of ['Is NVDA fairly priced?', 'I hold 10 TSLA', 'What is Robinhood?', 'What is a Stock Token?', 'What is a fair price?', 'How do I buy?', 'What can go wrong?']) {
+for (const text of ['Is NVDA fairly priced?', 'Buy $50,000 of NVDA', 'I hold 10 TSLA', 'What is Robinhood?', 'What is a Stock Token?', 'What is a fair price?', 'How do I buy?', 'What can go wrong?']) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'chip';
@@ -101,6 +102,15 @@ for (const text of ['Is NVDA fairly priced?', 'I hold 10 TSLA', 'What is Robinho
   b.addEventListener('click', () => void ask(text));
   chips.appendChild(b);
 }
+
+renderCard(li('card'), { title: WELCOME.title, level: 'info', lines: WELCOME.lines, facts: [] });
+
+document.addEventListener('click', (e) => {
+  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-q]');
+  if (!el?.dataset.q) return;
+  document.getElementById('log')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  void ask(el.dataset.q);
+});
 
 void ready.catch(() => {
   renderCard(li('card'), {
