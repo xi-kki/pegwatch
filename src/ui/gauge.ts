@@ -1,13 +1,18 @@
-const NS = 'http://www.w3.org/2000/svg';
 const RANGE = 3; // ±3% shown on the rail
 
-function el(name: string, attrs: Record<string, string | number>): SVGElement {
-  const n = document.createElementNS(NS, name);
-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
-  return n;
+function span(className: string, text?: string): HTMLSpanElement {
+  const s = document.createElement('span');
+  s.className = className;
+  if (text) {
+    s.textContent = text;
+  }
+  return s;
 }
 
-/** Peg gauge: the centre line is the real stock price, the dot is where the token trades. Colours come from CSS tokens. */
+/**
+ * Peg gauge in plain HTML/CSS so the dot stays round at any width.
+ * The centre line is the real stock price, the dot is where the token trades. Colours come from CSS tokens.
+ */
 export function gauge(gapPct: number): HTMLElement {
   const wrap = document.createElement('div');
   wrap.className = 'gauge';
@@ -16,37 +21,27 @@ export function gauge(gapPct: number): HTMLElement {
   const abs = Math.abs(gapPct);
   const level = abs < 0.5 ? 'fair' : abs < 2 ? 'slight' : 'far';
 
-  const svg = el('svg', {
-    viewBox: '0 0 100 18',
-    preserveAspectRatio: 'none',
-    role: 'img',
-    'aria-label': `Token is ${abs.toFixed(2)}% ${gapPct >= 0 ? 'above' : 'below'} the real stock price`,
-  });
-  svg.appendChild(el('rect', { class: 'g-track', x: 0, y: 7, width: 100, height: 4, rx: 2 }));
-  svg.appendChild(
-    el('rect', { class: 'g-warn', x: pct(-2), y: 7, width: pct(2) - pct(-2), height: 4 }),
+  const track = span('g-track');
+  track.setAttribute('role', 'img');
+  track.setAttribute(
+    'aria-label',
+    `Token is ${abs.toFixed(2)}% ${gapPct >= 0 ? 'above' : 'below'} the real stock price`,
   );
-  svg.appendChild(
-    el('rect', { class: 'g-ok', x: pct(-0.5), y: 7, width: pct(0.5) - pct(-0.5), height: 4 }),
-  );
-  svg.appendChild(el('line', { class: 'g-mid', x1: 50, x2: 50, y1: 2, y2: 16 }));
-  // Position through the CSSOM (not a style attribute) so the page can run a CSP without 'unsafe-inline'.
-  const marker = el('g', { class: 'marker' }) as SVGGElement;
-  marker.style.transform = 'translateX(50px)';
-  marker.appendChild(el('circle', { class: `g-dot ${level}`, cx: 0, cy: 9, r: 3.2 }));
-  svg.appendChild(marker);
-  wrap.appendChild(svg);
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => (marker.style.transform = `translateX(${pct(clamped)}px)`)),
-  );
+
+  const warn = span('g-band g-warn');
+  warn.style.left = `${pct(-2)}%`;
+  warn.style.width = `${pct(2) - pct(-2)}%`;
+  const ok = span('g-band g-ok');
+  ok.style.left = `${pct(-0.5)}%`;
+  ok.style.width = `${pct(0.5) - pct(-0.5)}%`;
+  const dot = span(`g-dot ${level}`);
+  dot.style.left = `${pct(clamped)}%`;
+  track.append(warn, ok, span('g-mid'), dot);
 
   const cap = document.createElement('div');
   cap.className = 'cap';
-  for (const t of [`-${RANGE}%`, 'real stock price', `+${RANGE}%`]) {
-    const s = document.createElement('span');
-    s.textContent = t;
-    cap.appendChild(s);
-  }
-  wrap.appendChild(cap);
+  cap.append(span('', `-${RANGE}%`), span('', 'real stock price'), span('', `+${RANGE}%`));
+
+  wrap.append(track, cap);
   return wrap;
 }

@@ -236,41 +236,55 @@ h1 em {
 }
 
 .gauge {
-  margin: 0.8rem 0 0.4rem;
+  margin: 0.9rem 0 0.4rem;
   max-width: 520px;
 }
-.gauge svg {
-  width: 100%;
-  height: 44px;
-  overflow: visible;
-  display: block;
-}
 .gauge .g-track {
-  fill: var(--line);
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  margin: 0.6rem 0 0.2rem;
+}
+.gauge .g-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
 }
 .gauge .g-warn {
-  fill: var(--warn);
+  background: var(--warn);
   opacity: 0.28;
 }
 .gauge .g-ok {
-  fill: var(--ok);
+  background: var(--ok);
   opacity: 0.45;
 }
 .gauge .g-mid {
-  stroke: var(--ink);
-  stroke-width: 0.6;
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  border-radius: 1px;
 }
-.gauge .g-dot.fair {
-  fill: var(--ok);
+.gauge .g-dot {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  border: 2px solid var(--panel);
+  background: var(--ok);
 }
 .gauge .g-dot.slight {
-  fill: var(--warn);
+  background: var(--warn);
 }
 .gauge .g-dot.far {
-  fill: var(--bad);
-}
-.gauge .marker {
-  transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.2, 1);
+  background: var(--bad);
 }
 .gauge .cap {
   display: flex;
@@ -278,9 +292,8 @@ h1 em {
   font-family: var(--mono);
   font-size: 0.7rem;
   color: var(--mute);
-  margin-top: 0.2rem;
+  margin-top: 0.4rem;
 }
-
 .skel {
   display: grid;
   gap: 0.6rem;
