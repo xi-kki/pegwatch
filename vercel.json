@@ -1,11 +1,23 @@
 {
   "rewrites": [
-    { "source": "/rh/:path*", "destination": "https://api.robinhood.com/:path*" },
-    { "source": "/gt/:path*", "destination": "https://api.geckoterminal.com/api/v2/:path*" }
+    { "source": "/rh/rhj/assets", "destination": "https://api.robinhood.com/rhj/assets" },
+    { "source": "/rh/rhj/prices/:symbol([A-Za-z.]{1,8})", "destination": "https://api.robinhood.com/rhj/prices/:symbol" },
+    { "source": "/gt/networks/robinhood/tokens/:addr(0x[a-fA-F0-9]{40})", "destination": "https://api.geckoterminal.com/api/v2/networks/robinhood/tokens/:addr" }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains" }
+      ]
+    },
     { "source": "/rh/rhj/assets", "headers": [{ "key": "Cache-Control", "value": "public, s-maxage=300, stale-while-revalidate=600" }] },
     { "source": "/rh/rhj/prices/:symbol", "headers": [{ "key": "Cache-Control", "value": "public, s-maxage=15, stale-while-revalidate=30" }] },
-    { "source": "/gt/networks/:path*", "headers": [{ "key": "Cache-Control", "value": "public, s-maxage=60, stale-while-revalidate=120" }] }
+    { "source": "/gt/networks/robinhood/tokens/:addr", "headers": [{ "key": "Cache-Control", "value": "public, s-maxage=60, stale-while-revalidate=120" }] }
   ]
 }
