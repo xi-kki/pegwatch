@@ -51,6 +51,9 @@ h1 em { color: var(--mint); font-style: italic; }
 .facts dt { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--mute); }
 .facts dd { margin: 0.1rem 0 0; font-family: var(--mono); font-size: 0.92rem; word-break: break-all; }
 
+.steps { margin: 0.6rem 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 0.6rem; }
+.steps li { counter-increment: s; position: relative; padding-left: 2.2rem; color: #cdd6d0; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0.05rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; font: 500 0.75rem var(--mono); color: #04130b; background: var(--c); }
 .gauge { margin: 0.9rem 0 0.3rem; }
 .gauge svg { width: 100%; height: 54px; overflow: visible; display: block; }
 .gauge .cap { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.68rem; color: var(--mute); margin-top: 0.15rem; }

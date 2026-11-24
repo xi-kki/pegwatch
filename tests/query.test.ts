@@ -13,7 +13,7 @@ describe('parseQuery', () => {
     expect(parseQuery('Is $TSLA fairly priced?', known)).toEqual({ kind: 'ticker', ticker: 'TSLA' });
   });
   it('does not match short tickers inside normal words', () => {
-    expect(parseQuery('what is a stock token', known).kind).toBe('help');
+    expect(parseQuery('what is a stock token', known).kind).toBe('topic');
     expect(parseQuery('turn it on', known).kind).toBe('unknown');
   });
   it('detects holdings', () => {
