@@ -10,14 +10,17 @@ export interface Verdict {
 }
 
 /** US regular session, Mon-Fri 09:30-16:00 New York time. Holidays are not modelled. */
+let etFormat: Intl.DateTimeFormat | undefined;
+
 export function isUsMarketOpen(d: Date): boolean {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  etFormat ??= new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York',
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  }).formatToParts(d);
+  });
+  const parts = etFormat.formatToParts(d);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
   if (get('weekday') === 'Sat' || get('weekday') === 'Sun') return false;
   const mins = (Number(get('hour')) % 24) * 60 + Number(get('minute'));

@@ -10,7 +10,9 @@ const map = (u: string) =>
   : u;
 const real = globalThis.fetch;
 
-describe.skipIf(!process.env.LIVE)('live', () => {
+const LIVE = Boolean((globalThis as { process?: { env?: Record<string, string> } }).process?.env?.LIVE);
+
+describe.skipIf(!LIVE)('live', () => {
   it('answers real questions', async () => {
     globalThis.fetch = ((u: any, i?: any) => real(typeof u === 'string' ? map(u) : u, i)) as typeof fetch;
     const assets = await getAssets();

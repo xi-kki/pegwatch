@@ -1,7 +1,10 @@
+import { matchTopic } from './learn';
+
 export type Intent =
   | { kind: 'address'; address: string }
   | { kind: 'holding'; amount: number; ticker: string }
   | { kind: 'ticker'; ticker: string }
+  | { kind: 'topic'; topic: string }
   | { kind: 'help' }
   | { kind: 'unknown' };
 
@@ -32,6 +35,7 @@ export function parseQuery(input: string, known: ReadonlySet<string>): Intent {
   const hit = tickerCandidates(raw).find((t) => known.has(t));
   if (hit) return { kind: 'ticker', ticker: hit };
 
-  if (/stock token|what is|explain|how does|multiplier|dividend|split/i.test(raw)) return { kind: 'help' };
+  const topic = matchTopic(raw);
+  if (topic) return { kind: 'topic', topic };
   return { kind: 'unknown' };
 }

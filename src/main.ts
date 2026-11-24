@@ -33,6 +33,16 @@ function renderCard(host: HTMLElement, a: Answer) {
     p.textContent = line;
     host.appendChild(p);
   }
+  if (a.steps?.length) {
+    const ol = document.createElement('ol');
+    ol.className = 'steps';
+    for (const s of a.steps) {
+      const item = document.createElement('li');
+      item.textContent = s;
+      ol.appendChild(item);
+    }
+    host.appendChild(ol);
+  }
   if (a.facts.length) {
     const dl = document.createElement('dl');
     dl.className = 'facts';
@@ -83,7 +93,7 @@ form.addEventListener('submit', (e) => {
   void ask(v);
 });
 
-for (const text of ['Is NVDA fairly priced?', 'I hold 10 TSLA', 'What is a Stock Token?']) {
+for (const text of ['Is NVDA fairly priced?', 'I hold 10 TSLA', 'What is Robinhood?', 'What is a Stock Token?', 'What is a fair price?', 'How do I buy?', 'What can go wrong?']) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'chip';

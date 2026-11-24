@@ -8,5 +8,5 @@ export default defineConfig({
       '/gt': { target: 'https://api.geckoterminal.com', changeOrigin: true, rewrite: (p) => p.replace(/^\/gt/, '/api/v2') },
     },
   },
-  test: { environment: 'node' },
+  test: { environment: 'node', testTimeout: 30000 },
 });

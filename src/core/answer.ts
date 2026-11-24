@@ -1,5 +1,6 @@
 import type { Asset, Pool, Quote } from './api';
 import { shareExposure } from './exposure';
+import { TOPICS } from './learn';
 import type { Intent } from './query';
 import { isUsMarketOpen, judge, type Level } from './verdict';
 
@@ -8,6 +9,7 @@ export interface Answer {
   level: Level | 'real' | 'fake' | 'info';
   lines: string[];
   facts: Array<[string, string]>;
+  steps?: string[];
   gapPct?: number | null;
 }
 
@@ -28,6 +30,7 @@ export const HELP: Answer = {
     'Paste a token address and I tell you if it is the real Robinhood Stock Token or a copy.',
     'Type a ticker like NVDA and I tell you if the token price is fair versus the real stock.',
     'Say "I hold 10 TSLA" and I show how many shares that really stands for.',
+    'New here? Ask "what is Robinhood", "what is a stock token", "what is a fair price" or "how do I buy".',
     'Stock Tokens are not shares. They are debt securities that track the price. I cannot give financial advice.',
   ],
   facts: [],
@@ -41,7 +44,13 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       return HELP;
 
     case 'unknown':
-      return { ...HELP, title: 'I did not catch that', lines: ['Try a ticker (NVDA), a token address (0x…), or "I hold 10 TSLA".'] };
+      return { ...HELP, title: 'I did not catch that', lines: ['Try a ticker (NVDA), a token address (0x…), "I hold 10 TSLA", or "how do I buy".'] };
+
+    case 'topic': {
+      const t = TOPICS[intent.topic];
+      if (!t) return HELP;
+      return { title: t.title, level: 'info', lines: t.lines, steps: t.steps, facts: t.facts ?? [] };
+    }
 
     case 'address': {
       const lower = intent.address.toLowerCase();
@@ -78,7 +87,9 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         ['US market', open ? 'Open' : 'Closed'],
         ['Contract', short(asset.contract)],
       ];
-      return { title: `${asset.tokenSymbol}: ${v.headline}`, level: v.level, lines: [v.detail], facts, gapPct: v.gapPct };
+      const lines = [v.detail];
+      if (v.level === 'slight' || v.level === 'far') lines.push('Ask "what is a fair price" to see why gaps happen and how to avoid overpaying.');
+      return { title: `${asset.tokenSymbol}: ${v.headline}`, level: v.level, lines, facts, gapPct: v.gapPct };
     }
 
     case 'holding': {
