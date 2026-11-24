@@ -1,0 +1,37 @@
+export type Intent =
+  | { kind: 'address'; address: string }
+  | { kind: 'holding'; amount: number; ticker: string }
+  | { kind: 'ticker'; ticker: string }
+  | { kind: 'help' }
+  | { kind: 'unknown' };
+
+const ADDRESS = /0x[a-fA-F0-9]{40}/;
+const HOLDING = /(\d+(?:\.\d+)?)\s*(?:x\s*)?\$?([A-Za-z]{1,6})\b/g;
+
+/** Words in the raw query that look like a deliberate ticker (caps, $-prefixed, or the whole query). */
+function tickerCandidates(raw: string): string[] {
+  const words = raw.match(/\$?[A-Za-z]{1,6}\b/g) ?? [];
+  const single = raw.trim().split(/\s+/).length === 1;
+  return words
+    .filter((w) => w.startsWith('$') || w === w.toUpperCase() || single)
+    .map((w) => w.replace('$', '').toUpperCase());
+}
+
+export function parseQuery(input: string, known: ReadonlySet<string>): Intent {
+  const raw = input.trim();
+  if (!raw || /^(help|\?|hi|hello|what can you do)\b/i.test(raw)) return { kind: 'help' };
+
+  const addr = raw.match(ADDRESS);
+  if (addr) return { kind: 'address', address: addr[0] };
+
+  for (const m of raw.matchAll(HOLDING)) {
+    const ticker = m[2]!.toUpperCase();
+    if (known.has(ticker)) return { kind: 'holding', amount: Number(m[1]), ticker };
+  }
+
+  const hit = tickerCandidates(raw).find((t) => known.has(t));
+  if (hit) return { kind: 'ticker', ticker: hit };
+
+  if (/stock token|what is|explain|how does|multiplier|dividend|split/i.test(raw)) return { kind: 'help' };
+  return { kind: 'unknown' };
+}
