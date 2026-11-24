@@ -158,9 +158,9 @@ function makeVisor(c: Cands, rnd: () => number): Pt[] {
 /** Round dotted glasses for the male head, fitted to the face surface (model units of the head scan). */
 function makeGlasses(c: Cands, rnd: () => number): Pt[] {
   const face = heightMap(c, 0.1, [-5, 5, -1, 5]);
-  const eyeY = 1.95;
-  const eyeX = 1.75;
-  const r = 1.2;
+  const eyeY = 1.4;
+  const eyeX = 1.3;
+  const r = 0.95;
   const clr = 0.3;
   const zAt = (x: number, y: number) => face(x, y) + clr;
   const out: Pt[] = [];
