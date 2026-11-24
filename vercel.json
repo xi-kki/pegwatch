@@ -7,6 +7,10 @@
     {
       "source": "/rh/rhj/prices/:symbol",
       "destination": "https://api.robinhood.com/rhj/prices/:symbol"
+    },
+    {
+      "source": "/rh/rhj/corporate-actions",
+      "destination": "https://api.robinhood.com/rhj/corporate-actions"
     }
   ],
   "headers": [
@@ -63,6 +67,15 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/rh/rhj/corporate-actions",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, s-maxage=600, stale-while-revalidate=1200"
         }
       ]
     }

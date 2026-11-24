@@ -1,6 +1,16 @@
 import './style.css';
 import { answer, type Answer, type Deps } from './core/answer';
-import { getAssets, getPool, getQuote, type Asset } from './core/api';
+import {
+  getAssets,
+  getCorpActions,
+  getDex,
+  getLighter,
+  getPool,
+  getQuote,
+  getSecurity,
+  type Asset,
+} from './core/api';
+import type { CorpAction } from './core/depth';
 import { TOPICS } from './core/learn';
 import { parseQuery } from './core/query';
 import { startHero } from './hero/scene';
@@ -70,7 +80,11 @@ function steps(list: string[]): HTMLElement {
 
 // ---------- answers ----------
 let assets: Asset[] = [];
-const ready = getAssets().then((a) => (assets = a));
+let corp: CorpAction[] = [];
+const ready = Promise.all([
+  getAssets().then((a) => (assets = a)),
+  getCorpActions().then((c) => (corp = c)),
+]);
 const result = $('result');
 
 function renderCard(host: HTMLElement, a: Answer) {
@@ -191,7 +205,16 @@ async function ask(text: string, from: 'hero' | 'faq') {
     $('answers').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }
   try {
-    const deps: Deps = { assets, getQuote, getPool, now: () => new Date() };
+    const deps: Deps = {
+      assets,
+      getQuote,
+      getPool,
+      getDex,
+      getSecurity,
+      getLighter,
+      corp,
+      now: () => new Date(),
+    };
     renderCard(out, await answer(intent, deps));
   } catch {
     renderCard(out, {

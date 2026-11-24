@@ -1,4 +1,6 @@
-/** Thin fetch layer. Paths are same-origin proxies (vite dev proxy / vercel.json rewrites). */
+import type { CorpAction, Level2 } from './depth';
+
+/** Thin fetch layer. Paths are same-origin (vite dev proxy, vercel.json rewrites, /api functions). */
 export interface Asset {
   tokenSymbol: string;
   tokenName: string;
@@ -8,6 +10,8 @@ export interface Asset {
   contract: string;
   /** Robinhood CDN logo, only kept if it is on cdn.robinhood.com. */
   logoUrl?: string;
+  /** Whole-share tradability per Robinhood session, from the official assets API. */
+  caps?: { market: boolean; extended: boolean; overnight: boolean };
 }
 
 export interface Quote {
@@ -25,16 +29,53 @@ export interface Pool {
   symbol: string | null;
 }
 
+export interface Dex {
+  pairs: Array<{ dex: string; price: number; liq: number; vol: number; quote: string }>;
+}
+export interface Security {
+  known: boolean;
+  honeypot?: boolean;
+  cannotSellAll?: boolean;
+  buyTax?: number | null;
+  sellTax?: number | null;
+  hiddenOwner?: boolean;
+  mintable?: boolean;
+  canTakeBackOwnership?: boolean;
+  openSource?: boolean;
+  proxy?: boolean;
+  holders?: number | null;
+}
+export interface Lighter {
+  symbol: string;
+  type: string;
+  bids: Level2;
+  asks: Level2;
+}
+
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { headers: { accept: 'application/json' } });
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  if (!res.ok) {
+    throw new Error(`${res.status} ${url}`);
+  }
   return (await res.json()) as T;
 }
 
+/** Optional sources never break an answer: any failure becomes null. */
+async function optional<T>(url: string): Promise<T | null> {
+  try {
+    return await getJson<T>(url);
+  } catch {
+    return null;
+  }
+}
+
+const tradable = (v: unknown) => v === 'TRADING_STATUS_TRADABLE';
 let assetCache: { at: number; data: Asset[] } | null = null;
 
 export async function getAssets(): Promise<Asset[]> {
-  if (assetCache && Date.now() - assetCache.at < 5 * 60_000) return assetCache.data;
+  if (assetCache && Date.now() - assetCache.at < 5 * 60_000) {
+    return assetCache.data;
+  }
   const raw = await getJson<{ assets: Array<Record<string, any>> }>('/rh/rhj/assets');
   const data = raw.assets
     .filter((a) => a.status === 'ASSET_STATUS_ACTIVE')
@@ -49,6 +90,13 @@ export async function getAssets(): Promise<Asset[]> {
         typeof a.logoUrl === 'string' && a.logoUrl.startsWith('https://cdn.robinhood.com/')
           ? a.logoUrl
           : undefined,
+      caps: a.tradingCapabilities
+        ? {
+            market: tradable(a.tradingCapabilities.market?.whole),
+            extended: tradable(a.tradingCapabilities.extended?.whole),
+            overnight: tradable(a.tradingCapabilities.overnight?.whole),
+          }
+        : undefined,
     }))
     .filter((a) => a.contract);
   assetCache = { at: Date.now(), data };
@@ -81,4 +129,22 @@ export async function getPool(address: string): Promise<Pool> {
   } catch {
     return { priceUsd: null, reserveUsd: null, name: null, symbol: null };
   }
+}
+
+export const getDex = (address: string) =>
+  optional<Dex>(`/api/dex?address=${encodeURIComponent(address)}`);
+export const getSecurity = (address: string) =>
+  optional<Security>(`/api/security?address=${encodeURIComponent(address)}`);
+export const getLighter = (symbol: string) =>
+  optional<Lighter>(`/api/lighter?symbol=${encodeURIComponent(symbol)}`);
+
+let corpCache: { at: number; data: CorpAction[] } | null = null;
+export async function getCorpActions(): Promise<CorpAction[]> {
+  if (corpCache && Date.now() - corpCache.at < 10 * 60_000) {
+    return corpCache.data;
+  }
+  const raw = await optional<{ corpActions?: CorpAction[] }>('/rh/rhj/corporate-actions');
+  const data = raw?.corpActions ?? [];
+  corpCache = { at: Date.now(), data };
+  return data;
 }
