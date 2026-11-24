@@ -1,50 +1,136 @@
+<div align="center">
+
 # Pegwatch
 
-Plain-language checker for Robinhood Chain **Stock Tokens**. Paste a token address or a ticker and get a straight answer:
+**Plain-language checker for Robinhood Chain Stock Tokens.**
+Is it the real token? Is the price fair? How big a trade can the pool take?
 
-- **Real or fake?** Matches the address against Robinhood's official list and flags lookalike tickers.
-- **Fair price?** Compares the token's market price with the real stock and warns when US markets are closed.
-- **What do I own?** Turns your token count into real share exposure after dividends and splits (ERC-8056 multiplier).
+[![CI](https://github.com/xi-kki/pegwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/xi-kki/pegwatch/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
+![Runtime deps](https://img.shields.io/badge/runtime%20deps-0-brightgreen)
+![Network](https://img.shields.io/badge/Robinhood%20Chain-mainnet%20(4663)-5fe3a6)
 
-Read-only. No wallet connect, no keys, no LLM. Not financial advice. Not affiliated with Robinhood.
+**[Live app](https://pegwatch-rust.vercel.app)**
 
-## Why
+<img src="docs/screenshot-desktop.jpg" alt="Pegwatch answering a question about NVDA on desktop" width="760">
 
-Stock Tokens look like stocks but are debt securities that only *track* a price. Copycat tickers cost holders a median of about 52% in one documented case, weekend prices drift, and dividends arrive as a multiplier change instead of new tokens. General rug scanners treat Stock Tokens as just another token and sometimes flag the real ones. Pegwatch is Stock-Token-only and exact about it.
+</div>
+
+---
+
+## Why this exists
+
+Robinhood Chain Stock Tokens look like stocks but are not shares. They are debt securities that track a price, they can drift from the real stock, and anyone can deploy a copycat token with a real ticker. Existing tools are built for traders and developers, and general rug scanners treat Stock Tokens as just another token.
+
+Pegwatch is for the person holding one. It answers in plain words, with no wallet connection and no jargon.
+
+| Problem | What Pegwatch does |
+|---|---|
+| Copycat tickers (hundreds of fake "GME" contracts were documented) | Matches the address against Robinhood's official asset list and flags lookalikes |
+| Prices drift when US markets are closed, and pools can be thin | Compares the token price with the real stock, warns when the market is closed |
+| "How much can I trade without moving the price?" | Estimates price impact from pool depth and shows the largest fair trade size |
+| Dividends and splits arrive as a hidden multiplier | Converts your token count into real share exposure |
+| Newcomers do not know what any of this is | Built-in plain-English lessons: what Robinhood Chain is, what a Stock Token is, how to buy, what a fair price is, what can go wrong |
+
+## Try it
+
+| Ask | You get |
+|---|---|
+| `NVDA` | Fair-price verdict, gap against the real stock, pool liquidity, fair trade size |
+| `0x...` (a token address) | Real or fake, with the official match if it is a copy |
+| `buy $50,000 of TSLA` | Estimated price impact, how many swaps to split into, where deeper liquidity may exist |
+| `I hold 10 NVDA` | Shares of real exposure after the multiplier |
+| `what is a fair price` | A plain-English lesson |
 
 ## How it works
 
-| Piece | Source |
+```mermaid
+flowchart LR
+  U[Browser] -->|same-origin| V[Vercel edge<br/>3 read-only rewrites]
+  V -->|/rh/rhj/assets<br/>/rh/rhj/prices/:symbol| R[Robinhood public API]
+  V -->|/gt/networks/robinhood/tokens/:addr| G[GeckoTerminal]
+  U --> C[src/core<br/>query, verdict, trade, answer]
+```
+
+- **No backend code and no LLM.** Answers come from deterministic rules in `src/core` (pure, fully tested). Cost per question is zero.
+- **No secrets.** Every upstream is a public, read-only endpoint. The app never holds keys and never moves funds.
+- **Official data first.** The token list, multiplier and reference price come from Robinhood's own API. Pool price and liquidity come from GeckoTerminal.
+
+### Verdict rules
+
+| Gap vs real stock | Verdict |
 |---|---|
-| Official list, multiplier, reference price | `https://api.robinhood.com/rhj/assets`, `/rhj/prices/{symbol}` (public, no key) |
-| Token market price | GeckoTerminal (`robinhood` network), cached |
-| Hosting | Static site on Vercel; `vercel.json` rewrites `/rh/*` and `/gt/*` to the upstreams (no server code) |
+| under 0.5% | Fair price |
+| 0.5% to 2% | A little off |
+| over 2% | Far off |
 
-Verdict thresholds (`src/core/verdict.ts`): under 0.5% fair, 0.5-2% a little off, over 2% far off. Market hours are US regular session; holidays are not modelled.
+| Estimated impact of your trade | Verdict |
+|---|---|
+| under 0.5% | Fine for this pool |
+| 0.5% to 2% | Split it up |
+| over 2% | Too big for one swap |
 
-## Develop
+Trade impact is a constant-product estimate from total pool liquidity. Concentrated-liquidity pools can be deeper and liquidity can be spread across venues, so treat it as a guide, not a quote.
+
+## Security
+
+- Three fixed read-only proxy routes. Everything else returns 404 (verified on the live site).
+- Strict `Content-Security-Policy` (`script-src 'self'`, no inline scripts, fonts and images only from self and `cdn.robinhood.com`), plus HSTS, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`.
+- All user input is parsed by regex, never evaluated. All output is rendered with `textContent`, never `innerHTML` for external data.
+- Zero runtime dependencies. `npm audit --omit=dev` reports 0 vulnerabilities.
+- See [SECURITY.md](SECURITY.md) to report a problem.
+
+## Run it locally
+
+Requires Node 20 or newer.
 
 ```bash
+git clone https://github.com/xi-kki/pegwatch.git
+cd pegwatch
 npm install
-npm run dev        # vite dev server with the same proxies
-npm test           # unit tests (no network)
-LIVE=1 npx vitest run tests/live   # real upstream check
-npm run build
+npm run dev          # Vite dev server with the same proxies as production
+npm test             # unit tests, no network needed
+LIVE=1 npx vitest run tests/live   # optional: hits the real upstream APIs
+npm run build        # typecheck + production build into dist/
+npm run check-all    # lint, format check, typecheck, tests, build (same as CI)
 ```
 
-## Layout
+Deploy to Vercel with `vercel deploy --prod`. `vercel.json` carries the rewrites and security headers.
+
+## Project layout
 
 ```
-src/core/   query parser, verdict, exposure, api, answer (pure, tested)
-src/ui/     peg gauge
-specs/      build specs (plan-then-build)
-tests/      vitest
+src/core/    pure logic: query parser, verdict, trade sizing, lessons, answers, API client
+src/ui/      peg gauge component
+src/main.ts  chat UI wiring
+tests/       Vitest suites (unit + one optional live check)
+specs/       build specs (plan before code)
+docs/        screenshots
 ```
+
+## Roadmap
+
+- [x] Real or fake token check against the official list
+- [x] Fair-price verdict with closed-market warning
+- [x] Trade-size impact estimate
+- [x] Multiplier-aware exposure
+- [x] Plain-English lessons
+- [ ] Telegram bot on the same answer engine
+- [ ] Price-gap alerts
+- [ ] Tax-ready history that understands the multiplier
 
 ## Limits
 
-- Chain: Robinhood Chain (id 4663). Stock Tokens are not available to US, Canadian, UK or Swiss persons; check eligibility yourself.
-- Pool price depends on GeckoTerminal; thin or empty pools return "no live market price".
-- Prices can be stale. Always verify before trading.
+- Stock Tokens are not offered to persons in the US, Canada, the UK or Switzerland, and availability varies elsewhere. Check your own eligibility.
+- Pool price and liquidity depend on GeckoTerminal. Thin or empty pools return "no live market price".
+- US market hours use the regular session only and ignore holidays.
+- Pegwatch is an independent project. It is not affiliated with, endorsed by or sponsored by Robinhood. It is not financial advice.
 
-MIT licensed.
+## Contributing
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Commits follow Conventional Commits.
+
+## License
+
+[MIT](LICENSE)

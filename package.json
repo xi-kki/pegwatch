@@ -3,17 +3,61 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Plain-language Stock Token checker for Robinhood Chain: real or fake, fair price, what you actually own.",
+  "description": "Plain-language Stock Token checker for Robinhood Chain: real or fake, fair price, trade size, what you own.",
   "license": "MIT",
+  "homepage": "https://pegwatch-rust.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xi-kki/pegwatch.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xi-kki/pegwatch/issues"
+  },
+  "keywords": [
+    "robinhood-chain",
+    "stock-tokens",
+    "tokenized-stocks",
+    "arbitrum",
+    "web3",
+    "defi",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"*.{ts,js,json,html}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"*.{ts,js,json,html}\"",
+    "check-all": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,js}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{css,json,html}": [
+      "prettier --write"
+    ]
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.2",
+    "prettier": "^3.10.1",
     "typescript": "^5.6.0",
+    "typescript-eslint": "^8.74.0",
     "vite": "^6.0.0",
     "vitest": "^3.0.0"
   }

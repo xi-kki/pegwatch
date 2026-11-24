@@ -1,0 +1,28 @@
+name: Bug report
+description: Something gave a wrong or confusing answer
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you ask, and what did Pegwatch say?
+      description: Paste the exact question and the answer.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: token
+    attributes:
+      label: Ticker or token address (if relevant)
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+  - type: markdown
+    attributes:
+      value: For security problems do not use this form. See SECURITY.md.

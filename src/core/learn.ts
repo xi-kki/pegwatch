@@ -14,7 +14,12 @@ export const TOPICS: Record<string, Topic> = {
       'A blockchain is a shared record book. Robinhood Chain sits on top of Ethereum and is built to hold real-world things, like shares of companies, as digital tokens.',
       'Anyone can use it and build on it. Robinhood runs the chain but does not check every token on it. Many tokens there are jokes or scams.',
     ],
-    facts: [['Chain name', 'Robinhood Chain'], ['Chain ID', '4663'], ['Pays fees in', 'ETH'], ['Launched', 'July 1, 2026']],
+    facts: [
+      ['Chain name', 'Robinhood Chain'],
+      ['Chain ID', '4663'],
+      ['Pays fees in', 'ETH'],
+      ['Launched', 'July 1, 2026'],
+    ],
   },
   'stock-token': {
     title: 'What is a Stock Token?',
@@ -51,7 +56,12 @@ export const TOPICS: Record<string, Topic> = {
       'Fees add up: each swap costs a pool fee (about 0.05% to 0.3%), plus the gap. Buying and selling can cost around 1% in total.',
       'Tips: trade when the US market is open, use small amounts, and look at the gap before every trade.',
     ],
-    facts: [['Fair', 'under 0.5% gap'], ['A little off', '0.5% to 2%'], ['Warning', 'over 2%'], ['Pool fee', '0.05% to 0.3% each way']],
+    facts: [
+      ['Fair', 'under 0.5% gap'],
+      ['A little off', '0.5% to 2%'],
+      ['Warning', 'over 2%'],
+      ['Pool fee', '0.05% to 0.3% each way'],
+    ],
   },
   risks: {
     title: 'What can go wrong?',
@@ -81,7 +91,10 @@ const RULES: Array<[string, RegExp]> = [
   ['how-to-buy', /\bhow\b.*\b(buy|purchase|get|invest)\b|\bbuy(ing)?\b.*\bstock tokens?\b/i],
   ['fair-price', /fair( price)?|premium|discount|weekend|why.*(price|gap|differ)|peg\b|the gap/i],
   ['risks', /\brisk|safe\b|scam|danger|what can go wrong|trust/i],
-  ['stock-token', /stock tokens?|tokeni[sz]ed (stock|share)|what('?s| is) (a )?(token|share)|multiplier|dividend|split/i],
+  [
+    'stock-token',
+    /stock tokens?|tokeni[sz]ed (stock|share)|what('?s| is) (a )?(token|share)|multiplier|dividend|split/i,
+  ],
   ['robinhood', /robinhood|blockchain|what is (the )?chain|layer ?2/i],
 ];
 

@@ -25,9 +25,22 @@ function renderCard(host: HTMLElement, a: Answer) {
   host.className = 'card';
   host.dataset.level = a.level;
   host.replaceChildren();
+  const head = document.createElement('div');
+  head.className = 'card-head';
+  if (a.logo) {
+    const img = document.createElement('img');
+    img.src = a.logo;
+    img.alt = '';
+    img.width = 40;
+    img.height = 40;
+    img.referrerPolicy = 'no-referrer';
+    img.loading = 'lazy';
+    head.appendChild(img);
+  }
   const h = document.createElement('h2');
   h.textContent = a.title;
-  host.appendChild(h);
+  head.appendChild(h);
+  host.appendChild(head);
   if (typeof a.gapPct === 'number') host.appendChild(gauge(a.gapPct));
   for (const line of a.lines) {
     const p = document.createElement('p');
@@ -67,7 +80,8 @@ async function ask(text: string) {
   const u = li('msg-user');
   u.textContent = q;
   const out = li('card');
-  out.innerHTML = '<span class="thinking"><i></i>Checking…</span>';
+  out.innerHTML =
+    '<div class="skel" role="status" aria-label="Checking"><i></i><i></i><i></i></div>';
   out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   try {
     await ready;
@@ -78,7 +92,9 @@ async function ask(text: string) {
     renderCard(out, {
       title: 'Could not check right now',
       level: 'info',
-      lines: ['The price service did not answer. Wait a moment and try again. Nothing was traded or changed.'],
+      lines: [
+        'The price service did not answer. Wait a moment and try again. Nothing was traded or changed.',
+      ],
       facts: [],
     });
   } finally {
@@ -94,7 +110,16 @@ form.addEventListener('submit', (e) => {
   void ask(v);
 });
 
-for (const text of ['Is NVDA fairly priced?', 'Buy $50,000 of NVDA', 'I hold 10 TSLA', 'What is Robinhood?', 'What is a Stock Token?', 'What is a fair price?', 'How do I buy?', 'What can go wrong?']) {
+for (const text of [
+  'Is NVDA fairly priced?',
+  'Buy $50,000 of NVDA',
+  'I hold 10 TSLA',
+  'What is Robinhood?',
+  'What is a Stock Token?',
+  'What is a fair price?',
+  'How do I buy?',
+  'What can go wrong?',
+]) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'chip';

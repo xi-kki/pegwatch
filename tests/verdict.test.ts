@@ -40,7 +40,9 @@ describe('judge', () => {
     expect(judge({ ...base, market: 100, reference: null }).level).toBe('unknown');
   });
   it('halted is unknown', () => {
-    expect(judge({ market: 100, reference: 100, halted: true, marketOpen: true }).level).toBe('unknown');
+    expect(judge({ market: 100, reference: 100, halted: true, marketOpen: true }).level).toBe(
+      'unknown',
+    );
   });
   it('closed market adds a caution note', () => {
     const v = judge({ market: 100.3, reference: 100, halted: false, marketOpen: false });
