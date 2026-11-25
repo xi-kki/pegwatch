@@ -7,7 +7,6 @@ export interface Dots {
   rand: Float32Array;
   shade: Float32Array;
   part: Float32Array;
-  tone: Float32Array;
   count: number;
   glintMin: number;
   glintMax: number;
@@ -16,7 +15,7 @@ export interface Xf {
   s: number;
   oy: number;
 }
-type Kind = 'botanist' | 'head' | 'plain';
+type Kind = 'botanist' | 'head';
 interface Pt {
   x: number;
   y: number;
@@ -219,9 +218,6 @@ export function buildDots(
   const k = (bb.max.y - bb.min.y) / 1.9;
   const sampler = new MeshSurfaceSampler(new THREE.Mesh(geo)).build();
   const N = total * cand;
-  const tone = new Float32Array(N).fill(0.5);
-  const hasColor = Boolean(geo.attributes.color);
-  const col = new THREE.Color();
   const c: Cands = {
     x: new Float32Array(N),
     y: new Float32Array(N),
@@ -233,8 +229,7 @@ export function buildDots(
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
   for (let i = 0; i < N; i++) {
-    sampler.sample(p, n, col);
-    tone[i] = hasColor ? col.r : 0.5;
+    sampler.sample(p, n);
     c.x[i] = p.x;
     c.y[i] = p.y;
     c.z[i] = p.z;
@@ -243,8 +238,7 @@ export function buildDots(
     c.nz[i] = n.z;
   }
 
-  const extras =
-    kind === 'botanist' ? makeVisor(c, rnd) : kind === 'head' ? makeGlasses(c, rnd) : [];
+  const extras = kind === 'botanist' ? makeVisor(c, rnd) : makeGlasses(c, rnd);
   const isLeaf = (i: number) =>
     kind === 'botanist' &&
     c.x[i]! > 0.13 &&
@@ -366,7 +360,6 @@ export function buildDots(
     rand: new Float32Array(count),
     shade: new Float32Array(count * 2),
     part: new Float32Array(count),
-    tone: new Float32Array(count),
     count,
     glintMin: 9,
     glintMax: -9,
@@ -398,9 +391,7 @@ export function buildDots(
       out.glintMax = Math.max(out.glintMax, x * xf.s);
     }
   };
-  out.tone.fill(0.5);
   picked.forEach((i, q) => {
-    out.tone[q] = tone[i]!;
     const leafPart = q >= bust.length ? 1 : 0;
     put(
       q,

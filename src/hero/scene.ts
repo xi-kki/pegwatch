@@ -18,7 +18,7 @@ export interface HeroApi {
 const VERT = /* glsl */ `
 uniform float uTime, uAssemble, uSize, uGlint, uShine, uRingRadius, uVis, uFadeY, uGain;
 uniform vec2 uHead; uniform vec3 uLight; uniform vec3 uRingCenter;
-attribute float aRand; attribute vec2 aShade; attribute float aPart; attribute float aTone;
+attribute float aRand; attribute vec2 aShade; attribute float aPart;
 varying float vB; varying float vA; varying float vLens; varying float vGlint; varying float vShine;
 mat3 rotY(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s, 0.,1.,0., s,0.,c);}
 mat3 rotX(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0., 0.,c,s, 0.,-s,c);}
@@ -50,7 +50,7 @@ void main(){
   if(aPart>0.5&&aPart<1.5)b*=0.9;
   if(aPart>1.5)b*=0.78*uGain;
   if(aPart>2.5)b*=0.7;
-  b*=(0.7+r2*0.5)*(0.3+aTone*1.4);
+  b*=0.7+r2*0.5;
   float gl=aPart>0.5?smoothstep(0.09,0.,abs(home.x-uGlint)):0.;
   b+=gl*1.2;
   float band=p.y-p.x*0.5-uShine;
@@ -190,7 +190,6 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
     g.setAttribute('aRand', new THREE.BufferAttribute(d.rand, 1));
     g.setAttribute('aShade', new THREE.BufferAttribute(d.shade, 2));
     g.setAttribute('aPart', new THREE.BufferAttribute(d.part, 1));
-    g.setAttribute('aTone', new THREE.BufferAttribute(d.tone, 1));
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -364,6 +363,7 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
 
   const busts: Record<'female' | 'male', Bust | undefined> = { female: undefined, male: undefined };
   const fxFemale: Xf = { s: 2.8, oy: -0.68 };
+  const fxMale: Xf = { s: 0.4, oy: 0.36 };
   let active: 'female' | 'male' = 'female';
   let started = false;
 
@@ -560,9 +560,9 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
 
   const begin = async () => {
     try {
-      const buf = await download('/models/avatar-female.glb', setProgress);
+      const buf = await download('/models/botanist.glb', setProgress);
       const geo = await parse(buf);
-      const d = buildDots(geo, 'plain', total, fxFemale, cand, 11);
+      const d = buildDots(geo, 'botanist', total, fxFemale, cand, 11);
       busts.female = makeBust(d, -99);
       setProgress(1);
       await new Promise((r) => setTimeout(r, reduce ? 0 : 380));
@@ -575,9 +575,9 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
           if (saveData) {
             return;
           }
-          const hb = await download('/models/avatar-male.glb');
+          const hb = await download('/models/head.glb');
           const hg = await parse(hb);
-          busts.male = makeBust(buildDots(hg, 'plain', total, fxFemale, cand, 29), -99, 1);
+          busts.male = makeBust(buildDots(hg, 'head', total, fxMale, cand, 29), -0.55, 2.6);
           busts.male.mat.uniforms.uRingRadius!.value = ringWorld;
         } catch {
           /* the second bust is optional */
