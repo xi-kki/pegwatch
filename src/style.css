@@ -846,3 +846,34 @@ h2 {
   font: 400 0.85rem var(--mono);
   margin-top: 1.4rem;
 }
+
+/* line-shaped ticker: symbols threaded on a hairline */
+.strip {
+  border-block: 0;
+}
+.strip-run {
+  gap: 0;
+}
+.tok img {
+  display: none;
+}
+.tok {
+  position: relative;
+  gap: 0;
+  padding: 0 1.15rem 0 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+.tok::after {
+  content: '';
+  width: 2.4rem;
+  height: 1px;
+  margin-left: 1.15rem;
+  background: linear-gradient(90deg, var(--line), var(--muted) 50%, var(--line));
+  opacity: 0.7;
+}
+.tok:hover::after,
+.tok:focus-visible::after {
+  background: var(--paper);
+  opacity: 1;
+}
