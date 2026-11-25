@@ -19,6 +19,10 @@ Is it the real token? Is the price fair? How big a trade can the pool take?
 
 ---
 
+## Demo
+
+20-second launch video: [demo/pegwatch-demo.mp4](demo/pegwatch-demo.mp4)
+
 ## Why this exists
 
 Robinhood Chain Stock Tokens look like stocks but are not shares. They are debt securities that track a price, they can drift from the real stock, and anyone can deploy a copycat token with a real ticker. Existing tools are built for traders and developers, and general rug scanners treat Stock Tokens as just another token.

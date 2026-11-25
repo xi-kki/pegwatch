@@ -1,0 +1,2 @@
+That token says NVDA. Is it real? Pegwatch checks Robinhood Chain Stock Tokens in seconds: real or a copy, fair price or not, and what a big trade will cost you. No wallet, no signup, free and open source.
+https://pegwatch-in.vercel.app  |  https://github.com/xi-kki/pegwatch
