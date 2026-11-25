@@ -34,6 +34,16 @@ const deepest = (d: Dex | null | undefined) => {
   const best = d?.pairs?.filter((p) => p.liq > 0).sort((a, b) => b.liq - a.liq)[0];
   return best ?? null;
 };
+/** If GeckoTerminal gave no price (rate limit), fall back to DexScreener's deepest pair. */
+const withDexFallback = (pool: Pool, dex: Dex | null | undefined): Pool => {
+  if (pool.priceUsd) {
+    return pool;
+  }
+  const top = deepest(dex);
+  return top && top.price > 0
+    ? { ...pool, priceUsd: top.price, reserveUsd: pool.reserveUsd ?? top.liq }
+    : pool;
+};
 
 export const HELP: Answer = {
   title: 'What I can check',
@@ -170,11 +180,12 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       if (!asset) {
         return notOfficial(intent.ticker);
       }
-      const [quote, pool, dex] = await Promise.all([
+      const [quote, pool0, dex] = await Promise.all([
         deps.getQuote(asset.tokenSymbol),
         deps.getPool(asset.contract),
         deps.getDex?.(asset.contract) ?? Promise.resolve(null),
       ]);
+      const pool = withDexFallback(pool0, dex);
       const now = deps.now();
       const session = sessionOf(now);
       const v = judge({
@@ -242,12 +253,13 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       if (!asset) {
         return notOfficial(intent.ticker);
       }
-      const [quote, pool, dex, book] = await Promise.all([
+      const [quote, pool0, dex, book] = await Promise.all([
         deps.getQuote(asset.tokenSymbol),
         deps.getPool(asset.contract),
         deps.getDex?.(asset.contract) ?? Promise.resolve(null),
         deps.getLighter?.(asset.tokenSymbol) ?? Promise.resolve(null),
       ]);
+      const pool = withDexFallback(pool0, dex);
       const price = pool.priceUsd ?? quote.tokenMid;
       const size = intent.usd ?? (intent.tokens && price ? intent.tokens * price : undefined);
       if (!size) {
