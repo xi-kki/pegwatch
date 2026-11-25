@@ -13,7 +13,7 @@ Is it the real token? Is the price fair? How big a trade can the pool take?
 
 **[Live app](https://pegwatch-rust.vercel.app)** · [pegwatch-in.vercel.app](https://pegwatch-in.vercel.app)
 
-<img src="docs/screenshot-desktop.jpg" alt="Pegwatch hero on desktop: a dotted botanist bust with the search bar" width="760"><br><br><img src="docs/screenshot-male.jpg" alt="After scrolling down and back up, the hero swaps to a dotted bust with glasses" width="760"><br><br><img src="docs/screenshot-mobile.jpg" alt="Pegwatch on a phone" width="300">
+<img src="docs/screenshot-desktop.jpg" alt="Pegwatch hero on desktop: a dotted botanist bust with the search bar" width="760"><br><br><img src="docs/screenshot-mobile.jpg" alt="Pegwatch on a phone" width="300">
 
 </div>
 
