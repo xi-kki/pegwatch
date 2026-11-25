@@ -363,7 +363,6 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
 
   const busts: Record<'female' | 'male', Bust | undefined> = { female: undefined, male: undefined };
   const fxFemale: Xf = { s: 2.8, oy: -0.68 };
-  const fxMale: Xf = { s: 0.4, oy: 0.36 };
   let active: 'female' | 'male' = 'female';
   let started = false;
 
@@ -569,20 +568,6 @@ export function startHero(els: HeroEls, initialLight: boolean): HeroApi {
       busts.female.pts.visible = true;
       started = true;
       kick();
-      // second bust in the background once the first has landed
-      window.setTimeout(async () => {
-        try {
-          if (saveData) {
-            return;
-          }
-          const hb = await download('/models/head.glb');
-          const hg = await parse(hb);
-          busts.male = makeBust(buildDots(hg, 'head', total, fxMale, cand, 29), -0.55, 2.6);
-          busts.male.mat.uniforms.uRingRadius!.value = ringWorld;
-        } catch {
-          /* the second bust is optional */
-        }
-      }, 3500);
     } catch {
       els.count.textContent = 'Could not load';
       els.label.textContent = 'Refresh to try again';
