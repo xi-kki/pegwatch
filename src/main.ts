@@ -10,6 +10,7 @@ import {
   getSecurity,
   type Asset,
 } from './core/api';
+import type { ChainDeps } from './core/chain-types';
 import type { CorpAction } from './core/depth';
 import { TOPICS } from './core/learn';
 import { parseQuery } from './core/query';
@@ -81,6 +82,15 @@ function steps(list: string[]): HTMLElement {
 // ---------- answers ----------
 let assets: Asset[] = [];
 let corp: CorpAction[] = [];
+// Loaded on demand so the first paint does not wait for the chain library.
+let chain: Promise<ChainDeps | undefined> | null = null;
+const loadChain = () =>
+  (chain ??= import('./chain/reads')
+    .then((m) => m.chainDeps(undefined, '/cl/feeds'))
+    .catch(() => {
+      chain = null;
+      return undefined;
+    }));
 const ready = Promise.all([
   getAssets().then((a) => (assets = a)),
   getCorpActions().then((c) => (corp = c)),
@@ -118,7 +128,9 @@ function renderCard(host: HTMLElement, a: Answer) {
     host.appendChild(steps(a.steps));
   }
   if (a.facts.length) {
-    host.appendChild(facts(a.facts));
+    const list = facts(a.facts);
+    list.classList.toggle('wide', Boolean(a.wide));
+    host.appendChild(list);
   }
 }
 
@@ -213,6 +225,7 @@ async function ask(text: string, from: 'hero' | 'faq') {
       getSecurity,
       getLighter,
       corp,
+      chain: await loadChain(),
       now: () => new Date(),
     };
     renderCard(out, await answer(intent, deps));

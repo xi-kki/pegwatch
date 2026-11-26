@@ -5,6 +5,18 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- Wallet paste: official Stock Tokens held and share exposure, no wallet connection
+- Live Uniswap v3 swap quotes replace the constant-product estimate where a pool exists
+- On-chain multiplier, oracle pause flag and Chainlink feed age
+- Versioned, schema-checked verdict policy (1.2.1): 0.5% and 2% in every session; session-specific limits supported
+- Bytecode evidence for addresses not on the official list
+- EIP-712 signed verdicts and list snapshots, Merkle log, drift recorder (libraries and scripts)
+
+### Fixed
+- Extended and overnight sessions no longer say the stock market is closed
+- A busy price source is no longer reported as "no active pool"
+
+### Planned
 - Telegram bot on the same answer engine (planned)
 
 ## [0.2.0] - 2026-11-25

@@ -95,7 +95,7 @@ describe('answer trade', () => {
   it('ticker answer now shows pool liquidity and best size', async () => {
     const a = await answer({ kind: 'ticker', ticker: 'NVDA' }, deps(1_000_000));
     expect(a.facts.map(([k]) => k)).toEqual(
-      expect.arrayContaining(['Pool liquidity', 'Fair trade size (under 0.5% impact)']),
+      expect.arrayContaining(['Pool liquidity', 'Fair trade size (under 0.5% impact, rough)']),
     );
   });
 });

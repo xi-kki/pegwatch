@@ -1,3 +1,6 @@
+import type { Session } from './depth';
+import { bandsFor, POLICY, type Policy } from './policy';
+
 export type Level = 'fair' | 'slight' | 'far' | 'unknown';
 export type Direction = 'premium' | 'discount' | 'none';
 
@@ -7,6 +10,8 @@ export interface Verdict {
   direction: Direction;
   headline: string;
   detail: string;
+  /** Which rule set produced this verdict. */
+  policyVersion: string;
 }
 
 /** US regular session, Mon-Fri 09:30-16:00 New York time. Holidays are not modelled. */
@@ -39,7 +44,7 @@ export interface TradeVerdict {
 }
 
 /** Biggest single swap (USD) that keeps estimated price impact under targetPct, constant-product model. */
-export function maxTradeUsd(reserveUsd: number, targetPct = 0.5): number {
+export function maxTradeUsd(reserveUsd: number, targetPct = POLICY.trade.fairPct): number {
   const q = reserveUsd / 2;
   const t = targetPct / 100;
   return (q * t) / (1 - t) / (1 - POOL_FEE);
@@ -71,9 +76,9 @@ export function judgeTrade(usd: number, reserveUsd: number | null | undefined): 
   const eff = usd * (1 - POOL_FEE);
   const impactPct = (eff / (q + eff)) * 100;
   const maxUsd = maxTradeUsd(reserveUsd);
-  const chunks = impactPct <= 0.5 ? 1 : Math.min(100, Math.ceil(usd / maxUsd));
+  const chunks = impactPct <= POLICY.trade.fairPct ? 1 : Math.min(100, Math.ceil(usd / maxUsd));
   const head = `This trade would move the price about ${impactPct.toFixed(2)}%, plus the pool fee (up to 0.3%).`;
-  if (impactPct < 0.5)
+  if (impactPct < POLICY.trade.fairPct)
     return {
       level: 'fair',
       impactPct,
@@ -82,7 +87,7 @@ export function judgeTrade(usd: number, reserveUsd: number | null | undefined): 
       headline: 'Fine for this pool',
       detail: head,
     };
-  if (impactPct < 2)
+  if (impactPct < POLICY.trade.farPct)
     return {
       level: 'slight',
       impactPct,
@@ -106,19 +111,36 @@ interface JudgeInput {
   reference: number | null;
   halted: boolean;
   marketOpen: boolean;
+  /** Picks the policy bands. Without it, marketOpen decides between regular hours and closed. */
+  session?: Session;
+  /** The token's on-chain oraclePaused() flag. */
+  oraclePaused?: boolean;
 }
 
 const CLOSED_NOTE =
-  ' The US stock market is closed, so the real stock price is not moving. Gaps are common now and often shrink when it opens.';
+  ' US stock markets are closed, so the reference price may be old. Gaps are more common now.';
+const OFF_HOURS_NOTE =
+  ' This is outside regular hours. Trading is usually thinner, so gaps are more common.';
 
-export function judge({ market, reference, halted, marketOpen }: JudgeInput): Verdict {
+export function judge(
+  { market, reference, halted, marketOpen, session, oraclePaused }: JudgeInput,
+  policy: Policy = POLICY,
+): Verdict {
+  const policyVersion = policy.version;
+  const bands = bandsFor(session ?? (marketOpen ? 'market' : 'closed'), policy);
   const unknown = (headline: string, detail: string): Verdict => ({
     level: 'unknown',
     gapPct: null,
     direction: 'none',
     headline,
     detail,
+    policyVersion,
   });
+  if (oraclePaused)
+    return unknown(
+      'Price feed is paused',
+      'The token’s price feed is paused, usually while a corporate action is processed. Do not rely on any price right now.',
+    );
   if (halted)
     return unknown(
       'Trading is paused',
@@ -128,26 +150,29 @@ export function judge({ market, reference, halted, marketOpen }: JudgeInput): Ve
     return unknown('No reference price', 'Could not get the real stock price. Try again soon.');
   if (market === null)
     return unknown(
-      'No live market price',
-      'This token has no active pool with a price, so there is nothing to compare. Thin or empty markets are risky to trade.',
+      'Pool price unavailable',
+      'I could not read a live pool price, so there is nothing to compare. The price source may be busy, or there may be no active pool. Check again before you trade.',
     );
 
   const gapPct = ((market - reference) / reference) * 100;
   const abs = Math.abs(gapPct);
   const direction: Direction = gapPct > 0 ? 'premium' : gapPct < 0 ? 'discount' : 'none';
   const word = direction === 'premium' ? 'above' : 'below';
-  const note = marketOpen ? '' : CLOSED_NOTE;
+  const offHours = session === 'extended' || session === 'overnight';
+  const note = marketOpen ? '' : offHours ? OFF_HOURS_NOTE : CLOSED_NOTE;
 
-  if (abs < 0.5)
+  if (abs < bands.fairPct)
     return {
+      policyVersion,
       level: 'fair',
       gapPct,
       direction,
       headline: 'Fair price',
       detail: `Market price is ${abs.toFixed(2)}% ${word} the real stock. That is normal.${note}`,
     };
-  if (abs < 2)
+  if (abs < bands.farPct)
     return {
+      policyVersion,
       level: 'slight',
       gapPct,
       direction,
@@ -155,6 +180,7 @@ export function judge({ market, reference, halted, marketOpen }: JudgeInput): Ve
       detail: `Market price is ${abs.toFixed(2)}% ${word} the real stock. You would pay extra on a buy or lose on a sell.${note}`,
     };
   return {
+    policyVersion,
     level: 'far',
     gapPct,
     direction,

@@ -877,3 +877,12 @@ h2 {
   background: var(--paper);
   opacity: 1;
 }
+
+/* Wallet holdings: one per row so numbers never break mid-word. */
+.facts.wide {
+  grid-template-columns: 1fr;
+}
+.facts.wide dd {
+  word-break: normal;
+  overflow-wrap: break-word;
+}

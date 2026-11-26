@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "effective": "2026-11-24",
+  "changelog": ["1.0.0: the original hardcoded limits, same in every session."],
+  "gap": {
+    "market": { "fairPct": 0.5, "farPct": 2 },
+    "extended": { "fairPct": 0.5, "farPct": 2 },
+    "overnight": { "fairPct": 0.5, "farPct": 2 },
+    "closed": { "fairPct": 0.5, "farPct": 2 }
+  },
+  "trade": { "fairPct": 0.5, "farPct": 2 }
+}

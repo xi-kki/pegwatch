@@ -1,9 +1,13 @@
 import type { Asset, Dex, Lighter, Pool, Quote, Security } from './api';
+import type { ChainDeps, ExactQuote, FeedPrice, TokenState } from './chain-types';
+import { analyzeAddress } from './copycat';
+import { bandsFor, POLICY } from './policy';
+import { walletAnswer } from './wallet-answer';
 import { bookImpact, nextCorpAction, sessionLabel, sessionOf, type CorpAction } from './depth';
 import { shareExposure } from './exposure';
 import { TOPICS } from './learn';
 import type { Intent } from './query';
-import { judge, judgeTrade, maxTradeUsd, type Level } from './verdict';
+import { judge, judgeTrade, maxTradeUsd, type Level, type TradeVerdict } from './verdict';
 
 export interface Answer {
   title: string;
@@ -12,6 +16,8 @@ export interface Answer {
   facts: Array<[string, string]>;
   steps?: string[];
   logo?: string;
+  /** One fact per row, for long values. */
+  wide?: boolean;
   gapPct?: number | null;
 }
 
@@ -25,6 +31,8 @@ export interface Deps {
   getSecurity?(address: string): Promise<Security | null>;
   getLighter?(symbol: string): Promise<Lighter | null>;
   corp?: CorpAction[];
+  /** On-chain reads. Without them, answers use web sources only. */
+  chain?: ChainDeps;
 }
 
 const usd = (n: number) =>
@@ -35,7 +43,7 @@ const deepest = (d: Dex | null | undefined) => {
   return best ?? null;
 };
 /** If GeckoTerminal gave no price (rate limit), fall back to DexScreener's deepest pair. */
-const withDexFallback = (pool: Pool, dex: Dex | null | undefined): Pool => {
+export const withDexFallback = (pool: Pool, dex: Dex | null | undefined): Pool => {
   if (pool.priceUsd) {
     return pool;
   }
@@ -49,6 +57,7 @@ export const HELP: Answer = {
   title: 'What I can check',
   level: 'info',
   lines: [
+    'Paste your wallet address to see which official Stock Tokens you hold and what they stand for. No wallet connection.',
     'Paste a token address and I tell you if it is the real Robinhood Stock Token or a copy.',
     'Type a ticker like NVDA and I tell you if the token price is fair versus the real stock.',
     'Say "I hold 10 TSLA" and I show how many shares that really stands for.',
@@ -66,6 +75,60 @@ function notOfficial(symbol: string): Answer {
     level: 'fake',
     lines: ['No official Robinhood Stock Token has that ticker.'],
   };
+}
+
+const fairLabel = (q: ExactQuote) =>
+  `Fair buy size (under ${POLICY.trade.fairPct}% impact, ${q.fee / 10_000}% v3 pool)`;
+
+function judgeLive(size: number, q: ExactQuote): TradeVerdict {
+  const { fairPct, farPct } = POLICY.trade;
+  const level = q.impactPct < fairPct ? 'fair' : q.impactPct < farPct ? 'slight' : 'far';
+  const chunks =
+    level === 'fair' || q.fairUsd <= 0 ? 1 : Math.min(100, Math.ceil(size / q.fairUsd));
+  return {
+    level,
+    impactPct: q.impactPct,
+    maxUsd: q.fairUsd,
+    chunks,
+    headline: { fair: 'Fine for this pool', slight: 'Split it up', far: 'Too big for one swap' }[
+      level
+    ],
+    detail: `A buy this size would make this pool’s average price about ${q.impactPct.toFixed(2)}% worse than a tiny buy. The ${q.fee / 10_000}% pool fee is extra.${level === 'fair' ? '' : ' Consider smaller swaps spread over time, so the pool can rebalance.'}`,
+  };
+}
+
+const ago = (seconds: number) =>
+  seconds < 3600
+    ? `${Math.max(0, Math.round(seconds / 60))} min ago`
+    : `${(seconds / 3600).toFixed(1)} h ago`;
+
+function addChainFacts(
+  facts: Array<[string, string]>,
+  lines: string[],
+  state: TokenState | null,
+  feed: FeedPrice | null,
+  reference: number | null,
+  now: Date,
+): void {
+  if (feed) {
+    const age = now.getTime() / 1000 - feed.updatedAt;
+    facts.push(['Chainlink feed (on-chain)', `${usd(feed.price)}, updated ${ago(age)}`]);
+    // Compare only a recent feed: it holds its last price while stock markets are closed.
+    if (reference && age < 3600 && Math.abs(feed.price / reference - 1) > 0.01) {
+      lines.push(
+        'The on-chain feed and Robinhood’s price differ by more than 1%. Check again before you trade.',
+      );
+    }
+  }
+  if (state) {
+    facts.push(['Multiplier (on-chain)', (Number(state.multiplier) / 1e18).toFixed(6)]);
+    if (state.newMultiplier !== state.multiplier && state.effectiveAt * 1000 > now.getTime()) {
+      facts.push([
+        'Scheduled multiplier',
+        `${(Number(state.newMultiplier) / 1e18).toFixed(6)} from ${new Date(state.effectiveAt * 1000).toISOString().slice(0, 16)} UTC`,
+      ]);
+    }
+  }
 }
 
 export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
@@ -96,6 +159,9 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       };
     }
 
+    case 'wallet':
+      return walletAnswer(intent.address, deps);
+
     case 'address': {
       const lower = intent.address.toLowerCase();
       const hit = deps.assets.find((a) => a.contract.toLowerCase() === lower);
@@ -113,6 +179,39 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
           logo: hit.logoUrl,
         };
       }
+      // Find out what this is first: a wallet address must not go to token-scanning services.
+      const info = deps.chain ? await deps.chain.codeInfo(intent.address) : null;
+      if (deps.chain && !info) {
+        return {
+          title: 'Not on the official list',
+          level: 'fake',
+          lines: [
+            'This address is NOT an official Robinhood Stock Token. The chain did not answer, so I could not check whether it is a wallet or a contract. Try again soon.',
+          ],
+          facts: [['Contract', short(intent.address)]],
+        };
+      }
+      const analysis = info
+        ? analyzeAddress({
+            code: info.code,
+            beaconSlot: info.beaconSlot,
+            official: new Set(deps.assets.map((a) => a.contract.toLowerCase())),
+          })
+        : null;
+      if (analysis?.kind === 'wallet') {
+        return walletAnswer(intent.address, deps);
+      }
+      if (info && !info.isToken) {
+        // Likely a smart wallet. Read holdings from the chain only.
+        const held = await walletAnswer(intent.address, deps);
+        return {
+          ...held,
+          lines: [
+            'This address is a contract that I could not read as a token, so it is not a token I can check. It is not an official Stock Token. If it is your smart wallet, your holdings are below.',
+            ...held.lines,
+          ],
+        };
+      }
       const [pool, sec, dex] = await Promise.all([
         deps.getPool(intent.address),
         deps.getSecurity?.(intent.address) ?? Promise.resolve(null),
@@ -126,6 +225,9 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         lines.push(
           `It uses the ticker ${copycat.tokenSymbol}, but the real one is ${short(copycat.contract)}. This looks like a copy.`,
         );
+      }
+      if (analysis) {
+        lines.push(...analysis.evidence);
       }
       const facts: Array<[string, string]> = [
         ['Contract', short(intent.address)],
@@ -180,10 +282,13 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       if (!asset) {
         return notOfficial(intent.ticker);
       }
-      const [quote, pool0, dex] = await Promise.all([
+      const [quote, pool0, dex, state, feed, fair] = await Promise.all([
         deps.getQuote(asset.tokenSymbol),
         deps.getPool(asset.contract),
         deps.getDex?.(asset.contract) ?? Promise.resolve(null),
+        deps.chain?.tokenState(asset.contract) ?? Promise.resolve(null),
+        deps.chain?.feed(asset.tokenSymbol) ?? Promise.resolve(null),
+        deps.chain?.quote(asset.contract, 1000) ?? Promise.resolve(null),
       ]);
       const pool = withDexFallback(pool0, dex);
       const now = deps.now();
@@ -193,6 +298,8 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         reference: quote.tokenMid,
         halted: quote.halted,
         marketOpen: session === 'market',
+        session,
+        oraclePaused: state?.oraclePaused,
       });
       const top = deepest(dex);
       const reserve = top?.liq ?? pool.reserveUsd;
@@ -224,13 +331,26 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
           }
         }
       }
+      facts.push(
+        fair
+          ? [fairLabel(fair), usd(fair.fairUsd)]
+          : [
+              `Fair trade size (under ${POLICY.trade.fairPct}% impact, rough)`,
+              reserve ? usd(Math.round(maxTradeUsd(reserve))) : 'n/a',
+            ],
+      );
+      addChainFacts(facts, lines, state, feed, quote.tokenMid, now);
+      const bands = bandsFor(session);
       facts.push([
-        'Fair trade size (under 0.5% impact)',
-        reserve ? usd(Math.round(maxTradeUsd(reserve))) : 'n/a',
+        'Rules used',
+        `Policy ${v.policyVersion}: fair under ${bands.fairPct}% gap, far from ${bands.farPct}% (${sessionLabel(session).toLowerCase()})`,
       ]);
       const corp = nextCorpAction(deps.corp ?? [], asset.tokenSymbol, now);
       if (corp) {
         facts.push(['Next corporate action', corp]);
+        if (corp.endsWith(now.toISOString().slice(0, 10))) {
+          lines.push('A corporate action is dated today, so prices may jump or lag.');
+        }
       }
       facts.push(['Contract', short(asset.contract)]);
       if (v.level === 'slight' || v.level === 'far') {
@@ -272,14 +392,18 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       }
       const top = deepest(dex);
       const reserve = top?.liq ?? pool.reserveUsd;
-      const t = judgeTrade(size, reserve);
+      const live = (await deps.chain?.quote(asset.contract, size)) ?? null;
+      const t = live ? judgeLive(size, live) : judgeTrade(size, reserve);
       const lines = [t.detail];
       const facts: Array<[string, string]> = [
         ['Trade size', usd(size)],
         ['Pool liquidity', pool.reserveUsd ? usd(pool.reserveUsd) : 'n/a'],
-        ['Est. price impact', t.impactPct === null ? 'n/a' : `${t.impactPct.toFixed(2)}%`],
         [
-          'Fair trade size (under 0.5% impact)',
+          live ? 'Price impact (live quote)' : 'Est. price impact',
+          t.impactPct === null ? 'n/a' : `${t.impactPct.toFixed(2)}%`,
+        ],
+        [
+          live ? fairLabel(live) : `Fair trade size (under ${POLICY.trade.fairPct}% impact)`,
           t.maxUsd === null ? 'n/a' : usd(Math.round(t.maxUsd)),
         ],
         ['Swaps to split into', String(t.chunks)],
@@ -302,7 +426,11 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
           'For very large sizes, split the order over time, use limit orders, or look at a deeper venue such as the Lighter order book.',
         );
       }
-      lines.push('Pool numbers are an estimate from liquidity. Real depth can differ.');
+      lines.push(
+        live
+          ? 'Quoted on-chain as a buy with USDG in one Uniswap v3 pool, before gas. Other pools (including v4 and Aerodrome) are not included, and prices move. This is not a promise.'
+          : 'This is a rough estimate from total pool liquidity and can be far from the real result. Real depth can differ.',
+      );
       return {
         title: `${asset.tokenSymbol}: ${t.headline}`,
         level: t.level,

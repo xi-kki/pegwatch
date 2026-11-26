@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bucket",
+    "observedAt",
+    "token",
+    "symbol",
+    "reference",
+    "market",
+    "gapBps",
+    "liquidityUsd",
+    "session",
+    "halted",
+    "level",
+    "policyVersion"
+  ],
+  "properties": {
+    "bucket": { "type": "string" },
+    "observedAt": { "type": "string" },
+    "token": { "type": "string", "pattern": "^0x[a-fA-F0-9]{40}$" },
+    "symbol": { "type": "string" },
+    "reference": { "type": ["number", "null"] },
+    "market": { "type": ["number", "null"] },
+    "gapBps": { "type": ["integer", "null"] },
+    "liquidityUsd": { "type": ["number", "null"] },
+    "session": { "enum": ["market", "extended", "overnight", "closed"] },
+    "halted": { "type": "boolean" },
+    "level": { "enum": ["fair", "slight", "far", "unknown"] },
+    "policyVersion": { "type": "string" }
+  }
+}

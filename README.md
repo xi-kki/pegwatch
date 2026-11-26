@@ -8,7 +8,6 @@ Is it the real token? Is the price fair? How big a trade can the pool take?
 [![CI](https://github.com/xi-kki/pegwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/xi-kki/pegwatch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
-![Runtime deps](https://img.shields.io/badge/runtime%20deps-0-brightgreen)
 ![Network](https://img.shields.io/badge/Robinhood%20Chain-mainnet%20(4663)-5fe3a6)
 
 **[Live app](https://pegwatch-rust.vercel.app)** · [pegwatch-in.vercel.app](https://pegwatch-in.vercel.app)
@@ -42,7 +41,8 @@ Pegwatch is for the person holding one. It answers in plain words, with no walle
 | Ask | You get |
 |---|---|
 | `NVDA` | Fair-price verdict, gap against the real stock, pool liquidity, fair trade size |
-| `0x...` (a token address) | Real or fake, with the official match if it is a copy |
+| `0x...` (a token address) | Real or not official, with bytecode evidence if it is not on the list |
+| `0x...` (a wallet address) | Official Stock Tokens held, share exposure, price gap. Type `wallet 0x...` for a smart wallet |
 | `buy $50,000 of TSLA` | Estimated price impact, how many swaps to split into, where deeper liquidity may exist |
 | `I hold 10 NVDA` | Shares of real exposure after the multiplier |
 | `what is a fair price` | A plain-English lesson |
@@ -57,7 +57,9 @@ flowchart LR
   V -->|/api/dex| D[DexScreener]
   V -->|/api/security| P[GoPlus]
   V -->|/api/lighter| L[Lighter order books]
-  U --> C[src/core<br/>query, verdict, depth, answer]
+  U -->|read-only viem calls| N[Robinhood Chain RPC<br/>balances, multiplier, price feed, swap quotes]
+  V -->|/cl/feeds| F[Chainlink feed directory]
+  U --> C[src/core<br/>query, verdict, policy, answer]
 ```
 
 - **No backend code and no LLM.** Answers come from deterministic rules in `src/core` (pure, fully tested). Cost per question is zero.
@@ -66,19 +68,25 @@ flowchart LR
 
 ### Verdict rules
 
-| Gap vs real stock | Verdict |
-|---|---|
-| under 0.5% | Fair price |
-| 0.5% to 2% | A little off |
-| over 2% | Far off |
+Limits live in versioned, schema-checked files in [policy/](policy/). Every price verdict carries its policy version. The current rules (`policy/policy-v1.2.json`, version 1.2.1) are strict: 0.5% and 2% in every market session. Limits can differ by session, but will not be widened until recorded history supports it. A trading halt or paused price feed is never "fair".
 
-| Estimated impact of your trade | Verdict |
-|---|---|
-| under 0.5% | Fine for this pool |
-| 0.5% to 2% | Split it up |
-| over 2% | Too big for one swap |
+Trade impact comes from an on-chain quote by the Uniswap v3 quoter against one USDG pool (buy side). Uniswap v4 and Aerodrome pools are not included. If no quote is available, a clearly labelled rough estimate from pool liquidity is shown instead.
 
-Trade impact is a constant-product estimate from total pool liquidity. Concentrated-liquidity pools can be deeper and liquidity can be spread across venues, so treat it as a guide, not a quote.
+## Verification building blocks
+
+| Piece | Status |
+|---|---|
+| EIP-712 signed verdicts and token-list snapshots (`src/core/attest.ts`) | Library and tests, mainnet demo script. No hosted signed feed yet |
+| Solidity verifier (`contracts/`) | Reference only: not compiled, tested, audited or deployed |
+| Merkle log of corporate actions (`src/core/merkle.ts`) | Library, tests and demo. Root is not published anywhere yet |
+| Drift history (`scripts/sample.ts`, `db/schema.sql`) | Records to a local file when run. Not scheduled; database not connected |
+
+A signature shows who published data and that it was not changed. It does not show the data is true. Price tracking is not proof that a token is backed.
+
+```bash
+npx vite-node scripts/attest-demo.ts          # live reads, sign, verify, tamper check
+npx vite-node scripts/sample.ts NVDA TSLA     # record one drift sample each
+```
 
 ## Data sources
 
@@ -87,6 +95,8 @@ Trade impact is a constant-product estimate from total pool liquidity. Concentra
 | Robinhood `/rhj/assets` | The official token list, multiplier, trading sessions, logos | Yes |
 | Robinhood `/rhj/prices` | Reference price of the real stock, trading halts | Yes |
 | Robinhood `/rhj/corporate-actions` | Upcoming dividends and splits | Yes |
+| Robinhood Chain RPC | Balances, multiplier, oracle pause flag, swap quotes, bytecode | Yes (chain) |
+| Chainlink feeds and directory | On-chain price cross-check | No (Chainlink) |
 | GeckoTerminal | Token market price and pool liquidity | No |
 | DexScreener | Price cross-check and deepest pool | No |
 | GoPlus | Safety flags for copycat tokens (honeypot, taxes, hidden owner) | No |
@@ -99,7 +109,8 @@ Every optional source has a hard time limit and fails to nothing, so a slow or d
 - Three fixed read-only rewrites and four validated functions (`/api/pool`, `/api/dex`, `/api/security`, `/api/lighter`). Each accepts only a strict `0x` + 40 hex address or a short ticker. Everything else returns 404 or 400 (verified on the live site).
 - Strict `Content-Security-Policy` (`script-src 'self'`, no inline scripts or styles, fonts and models from self, images only from self and `cdn.robinhood.com`), plus HSTS, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`.
 - All user input is parsed by regex, never evaluated, and fuzz-tested against hostile strings. External data is rendered with `textContent`. The only `innerHTML` is a static loading skeleton.
-- One runtime dependency (three.js, self-hosted). `npm audit --omit=dev` reports 0 vulnerabilities. CI runs a secrets scan (gitleaks), Dependabot watches the rest.
+- Wallet addresses are sent to the Robinhood Chain RPC to read balances and are not stored by Pegwatch. If the address type cannot be read, it is not forwarded to token-scanning services.
+- Two runtime dependencies (three.js and viem, bundled). `npm audit --omit=dev` reports 0 vulnerabilities. CI runs a secrets scan (gitleaks), Dependabot watches the rest.
 - See [SECURITY.md](SECURITY.md) to report a problem.
 
 ## Run it locally
@@ -138,7 +149,11 @@ docs/        screenshots
 - [x] Multiplier-aware exposure and upcoming corporate actions
 - [x] Safety flags for copycat tokens, price cross-check
 - [x] Plain-English lessons, light and dark themes, budget-phone mode
-- [ ] On-chain reads: Chainlink feed freshness and exact multiplier change times
+- [x] On-chain reads: Chainlink feed age, multiplier, oracle pause, live swap quotes
+- [x] Wallet paste: holdings and share exposure, no wallet connection
+- [ ] Hosted signed verdict feed
+- [ ] Scheduled drift recorder with a database
+- [ ] Sequencer uptime check (no feed address found yet)
 - [ ] Telegram bot on the same answer engine
 - [ ] Price-gap alerts
 - [ ] Tax-ready history that understands the multiplier

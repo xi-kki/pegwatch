@@ -2,6 +2,7 @@ import { matchTopic } from './learn';
 
 export type Intent =
   | { kind: 'address'; address: string }
+  | { kind: 'wallet'; address: string }
   | { kind: 'holding'; amount: number; ticker: string }
   | { kind: 'ticker'; ticker: string }
   | { kind: 'trade'; ticker: string; usd?: number; tokens?: number }
@@ -28,7 +29,10 @@ export function parseQuery(input: string, known: ReadonlySet<string>): Intent {
   if (!raw || /^(help|\?|hi|hello|what can you do)\b/i.test(raw)) return { kind: 'help' };
 
   const addr = raw.match(ADDRESS);
-  if (addr) return { kind: 'address', address: addr[0] };
+  if (addr) {
+    const kind = /\b(wallet|portfolio|holdings)\b/i.test(raw) ? 'wallet' : 'address';
+    return { kind, address: addr[0] };
+  }
 
   if (TRADE.test(raw)) {
     const ticker = (raw.match(/\$?[A-Za-z]{1,6}\b/g) ?? [])

@@ -52,7 +52,9 @@
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.10",
     "@types/three": "^0.187.0",
+    "ajv": "^8.20.0",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",
@@ -64,6 +66,7 @@
     "vitest": "^3.0.0"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "viem": "^2.58.6"
   }
 }

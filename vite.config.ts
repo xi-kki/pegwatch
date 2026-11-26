@@ -4,6 +4,11 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   server: {
     proxy: {
+      '/cl/feeds': {
+        target: 'https://reference-data-directory.vercel.app',
+        changeOrigin: true,
+        rewrite: () => '/feeds-robinhood-mainnet.json',
+      },
       '/rh': {
         target: 'https://api.robinhood.com',
         changeOrigin: true,
