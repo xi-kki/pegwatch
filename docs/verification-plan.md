@@ -33,7 +33,7 @@ flowchart TB
 |---|---|---|---|
 | 1 | Signed token list | Library and tests | Not in the app, no signing key, Solidity not compiled |
 | 2 | Signed verdict | Library and tests | No hosted feed |
-| 3 | Trade-impact math | In the app, partial | One Uniswap v3 pool, buys only |
+| 3 | Trade-impact math | In the app, partial | One Uniswap v3 pool |
 | 4 | Corporate actions | Partial | No history engine or published root |
 | 5 | Market state | Built | Alpaca is a mock by design |
 | 6 | Policy engine | Built | Two cross-check limits are still in code |
@@ -153,12 +153,12 @@ One live run showed a $500,000 NVDA buy about 7% worse than a tiny buy. Our calc
 | Can fail | Guard or limit |
 |---|---|
 | Liquidity is on v4, Aerodrome or split across pools | Not included; the answer says so |
-| Sell orders | Not quoted; the answer says it is a buy |
+| Sell orders | Quoted token to USDG; the probe size comes from a $10 buy quote |
 | Price moves after the quote, gas, MEV | Wording says it is not a promise |
 | RPC fails | Falls back to the labelled rough estimate |
 | Search assumes impact rises with size | Expected within one pool at one block; the calls are not pinned to one block |
 
-**Missing:** v4 and Aerodrome quotes, routing across pools, sell quotes, and the standalone tick-data function your prompt asked for.
+**Missing:** v4 and Aerodrome quotes, routing across pools, and the standalone tick-data function your prompt asked for.
 
 **Tests:** impact arithmetic, bad inputs, pool choice, size search, and the labelled fallback.
 

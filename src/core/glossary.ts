@@ -251,8 +251,8 @@ export const GLOSSARY: Entry[] = [
   ),
   e(
     'Words on the card',
-    'Fair buy size',
-    'The estimated largest single buy that keeps price impact within 0.5%. A "live quote" label names one pool; "rough" means a loose estimate.',
+    'Fair buy size or fair sell size',
+    'The estimated largest single buy or sale that keeps price impact within 0.5%. A "live quote" label names one pool; "rough" means a loose estimate.',
     'It is not a promise. Prices and pools change.',
   ),
   e(

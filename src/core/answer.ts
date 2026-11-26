@@ -78,10 +78,12 @@ function notOfficial(symbol: string): Answer {
   };
 }
 
-const fairLabel = (q: ExactQuote) =>
-  `Fair buy size (under ${POLICY.trade.fairPct}% impact, ${q.fee / 10_000}% v3 pool)`;
+type Side = 'buy' | 'sell';
 
-function judgeLive(size: number, q: ExactQuote): TradeVerdict {
+const fairLabel = (q: ExactQuote, side: Side = 'buy') =>
+  `Fair ${side === 'buy' ? 'buy' : 'sell'} size (under ${POLICY.trade.fairPct}% impact, ${q.fee / 10_000}% v3 pool)`;
+
+function judgeLive(size: number, q: ExactQuote, side: Side): TradeVerdict {
   const { fairPct, farPct } = POLICY.trade;
   const level = q.impactPct < fairPct ? 'fair' : q.impactPct < farPct ? 'slight' : 'far';
   const chunks =
@@ -94,7 +96,7 @@ function judgeLive(size: number, q: ExactQuote): TradeVerdict {
     headline: { fair: 'Fine for this pool', slight: 'Split it up', far: 'Too big for one swap' }[
       level
     ],
-    detail: `A buy this size would make this pool’s average price about ${q.impactPct.toFixed(2)}% worse than a tiny buy. The ${q.fee / 10_000}% pool fee is extra.${level === 'fair' ? '' : ' Consider smaller swaps spread over time, so the pool can rebalance.'}`,
+    detail: `A ${side === 'buy' ? 'buy' : 'sale'} this size would make this pool’s average price about ${q.impactPct.toFixed(2)}% worse than a tiny ${side === 'buy' ? 'buy' : 'sale'}. The ${q.fee / 10_000}% pool fee is extra.${level === 'fair' ? '' : ' Consider smaller swaps spread over time, so the pool can rebalance.'}`,
   };
 }
 
@@ -404,8 +406,12 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       }
       const top = deepest(dex);
       const reserve = top?.liq ?? pool.reserveUsd;
-      const live = (await deps.chain?.quote(asset.contract, size)) ?? null;
-      const t = live ? judgeLive(size, live) : judgeTrade(size, reserve);
+      const side: Side = intent.side ?? 'buy';
+      const live =
+        (await (side === 'sell'
+          ? deps.chain?.quote(asset.contract, size, 'sell')
+          : deps.chain?.quote(asset.contract, size))) ?? null;
+      const t = live ? judgeLive(size, live, side) : judgeTrade(size, reserve);
       const lines = [t.detail];
       const facts: Array<[string, string]> = [
         ['Trade size', usd(size)],
@@ -415,13 +421,13 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
           t.impactPct === null ? 'n/a' : `${t.impactPct.toFixed(2)}%`,
         ],
         [
-          live ? fairLabel(live) : `Fair trade size (under ${POLICY.trade.fairPct}% impact)`,
+          live ? fairLabel(live, side) : `Fair trade size (under ${POLICY.trade.fairPct}% impact)`,
           t.maxUsd === null ? 'n/a' : usd(Math.round(t.maxUsd)),
         ],
         ['Swaps to split into', String(t.chunks)],
       ];
       if (book && book.bids.length && book.asks.length) {
-        const b = bookImpact(book.bids, book.asks, size, 'buy');
+        const b = bookImpact(book.bids, book.asks, size, side);
         facts.push([
           `Lighter ${book.type || 'market'} (${asset.tokenSymbol})`,
           b.impactPct === null
@@ -440,7 +446,7 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       }
       lines.push(
         live
-          ? 'Quoted on-chain as a buy with USDG in one Uniswap v3 pool, before gas. Other pools (including v4 and Aerodrome) are not included, and prices move. This is not a promise.'
+          ? `Quoted on-chain as ${side === 'buy' ? 'a buy with USDG' : 'a sale for USDG'} in one Uniswap v3 pool, before gas. Other pools (including v4 and Aerodrome) are not included, and prices move. This is not a promise.`
           : 'This is a rough estimate from total pool liquidity and can be far from the real result. Real depth can differ.',
       );
       return {

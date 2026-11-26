@@ -49,6 +49,7 @@ describe('parseQuery trades', () => {
       kind: 'trade',
       ticker: 'TSLA',
       usd: 2_500_000,
+      side: 'sell',
     });
   });
   it('plain number with trade word means tokens', () => {

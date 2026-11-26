@@ -8,13 +8,19 @@ export interface Fill {
  * How much worse the average price of `trade` is than a tiny `probe` trade, in percent.
  * Both pay the same pool fee, so the fee is not part of the impact.
  */
-export function priceImpactPct(probe: Fill, trade: Fill): number | null {
+export function priceImpactPct(
+  probe: Fill,
+  trade: Fill,
+  side: 'buy' | 'sell' = 'buy',
+): number | null {
   if (
     ![probe.usd, probe.tokens, trade.usd, trade.tokens].every((n) => Number.isFinite(n) && n > 0)
   ) {
     return null;
   }
-  return Math.max(0, (trade.usd / trade.tokens / (probe.usd / probe.tokens) - 1) * 100);
+  // Worse means paying more per token on a buy, and receiving less per token on a sale.
+  const ratio = trade.usd / trade.tokens / (probe.usd / probe.tokens);
+  return Math.max(0, (side === 'buy' ? ratio - 1 : 1 - ratio) * 100);
 }
 
 export interface PoolOut {

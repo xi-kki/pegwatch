@@ -70,7 +70,7 @@ flowchart LR
 
 Limits live in versioned, schema-checked files in [policy/](policy/). Every price verdict carries its policy version. When Robinhood's bid and ask are more than 1% apart, a price is never called fair. If it is outside the whole quote range by 0.5% or more, it is still flagged with the smallest possible gap; otherwise the verdict is unclear. The current rules (`policy/policy-v1.3.json`, version 1.3.0) are strict: 0.5% and 2% in every market session. Limits can differ by session, but will not be widened until recorded history supports it. A trading halt or paused price feed is never "fair".
 
-Trade impact comes from an on-chain quote by the Uniswap v3 quoter against one USDG pool (buy side). Uniswap v4 and Aerodrome pools are not included. If no quote is available, a clearly labelled rough estimate from pool liquidity is shown instead.
+Trade impact comes from an on-chain quote by the Uniswap v3 quoter against one USDG pool, for buys and sells. Uniswap v4 and Aerodrome pools are not included. If no quote is available, a clearly labelled rough estimate from pool liquidity is shown instead.
 
 ## Verification building blocks
 

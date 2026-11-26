@@ -101,6 +101,49 @@ export function chainDeps(client: PublicClient = makeClient(), feedsUrl = FEEDS_
       return { fee, out: result[0] };
     });
 
+  /** Token to USDG. `out` is in USDG's 6 decimals. */
+  const sellOut = (token: Address, amountIn: bigint, fee: number): Promise<PoolOut | null> =>
+    orNull(async () => {
+      const { result } = await client.simulateContract({
+        address: QUOTER,
+        abi: quoterAbi,
+        functionName: 'quoteExactInputSingle',
+        args: [{ tokenIn: token, tokenOut: USDG, amountIn, fee, sqrtPriceLimitX96: 0n }],
+      });
+      return { fee, out: result[0] };
+    });
+
+  const sellQuote = async (token: Address, usd: number): Promise<ExactQuote> => {
+    // A tiny buy tells us how many tokens a probe's worth of dollars is.
+    const sized = bestQuote(await Promise.all(FEE_TIERS.map((f) => swapOut(token, PROBE_USD, f))));
+    if (!sized) {
+      throw new Error('no v3 USDG pool');
+    }
+    const tokensFor = (size: number) =>
+      (sized.out * BigInt(Math.round(size * 100))) / BigInt(PROBE_USD * 100);
+    const best = bestQuote(
+      await Promise.all(FEE_TIERS.map((f) => sellOut(token, tokensFor(usd), f))),
+    );
+    const probe = best ? await sellOut(token, sized.out, best.fee) : null;
+    if (!best || !probe) {
+      throw new Error('no sell quote');
+    }
+    const fill = (tokens: bigint, usdgOut: bigint) => ({
+      usd: Number(usdgOut) / 1e6,
+      tokens: Number(tokens) / 1e18,
+    });
+    const impactAt = async (size: number, out?: bigint) => {
+      const amount = tokensFor(size);
+      const o = out ?? (await sellOut(token, amount, best.fee))?.out;
+      return o ? priceImpactPct(fill(sized.out, probe.out), fill(amount, o), 'sell') : null;
+    };
+    const impactPct = await impactAt(usd, best.out);
+    if (impactPct === null) {
+      throw new Error('no sell impact');
+    }
+    return { impactPct, fee: best.fee, fairUsd: await maxFairUsd(impactAt, POLICY.trade.fairPct) };
+  };
+
   return {
     tokenState: (contract) =>
       orNull(async () => {
@@ -142,9 +185,12 @@ export function chainDeps(client: PublicClient = makeClient(), feedsUrl = FEEDS_
         return { price, updatedAt };
       }),
 
-    quote: (contract, usd) =>
+    quote: (contract, usd, side = 'buy') =>
       orNull(async (): Promise<ExactQuote> => {
         const token = getAddress(contract);
+        if (side === 'sell') {
+          return sellQuote(token, usd);
+        }
         const best = bestQuote(await Promise.all(FEE_TIERS.map((f) => swapOut(token, usd, f))));
         if (!best) {
           throw new Error('no v3 USDG pool');

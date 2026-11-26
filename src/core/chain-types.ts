@@ -39,7 +39,8 @@ export interface WalletRead {
 export interface ChainDeps {
   tokenState(contract: string): Promise<TokenState | null>;
   feed(symbol: string): Promise<FeedPrice | null>;
-  quote(contract: string, usd: number): Promise<ExactQuote | null>;
+  /** `usd` is the size's value in dollars. Sells are token to USDG. */
+  quote(contract: string, usd: number, side?: 'buy' | 'sell'): Promise<ExactQuote | null>;
   codeInfo(address: string): Promise<CodeInfo | null>;
   holdings(
     wallet: string,

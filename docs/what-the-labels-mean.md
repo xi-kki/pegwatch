@@ -90,7 +90,7 @@ flowchart TD
 | **At least** | Only the smallest possible gap is known. | Assume the real gap could be bigger. |
 | **Pool liquidity** | A web price service’s figure for money in the token’s pools. It may add several pools together. | Do not read it as the size you can trade. |
 | **Price impact** | How much your own trade pushes the average price against you. | Smaller is better. |
-| **Fair buy size** | The estimated largest single buy that keeps price impact within 0.5%. A "live quote" label names one pool; "rough" means a loose estimate. | It is not a promise. Prices and pools change. |
+| **Fair buy size or fair sell size** | The estimated largest single buy or sale that keeps price impact within 0.5%. A "live quote" label names one pool; "rough" means a loose estimate. | It is not a promise. Prices and pools change. |
 | **Swaps to split into** | A rough count of smaller trades. It assumes the pool recovers between them, which may not happen. | Check each trade before you make it. |
 | **Chainlink feed (on-chain)** | A second price, published on the blockchain, and when it last changed. It can be old outside market hours. | Check its age before you rely on it. |
 | **Multiplier and shares of exposure** | The multiplier is how many shares one token stands for. Tokens times multiplier gives your share exposure. | A scheduled multiplier is a change that has not happened yet. |

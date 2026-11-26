@@ -5,7 +5,7 @@ export type Intent =
   | { kind: 'wallet'; address: string }
   | { kind: 'holding'; amount: number; ticker: string }
   | { kind: 'ticker'; ticker: string }
-  | { kind: 'trade'; ticker: string; usd?: number; tokens?: number }
+  | { kind: 'trade'; ticker: string; usd?: number; tokens?: number; side?: 'sell' }
   | { kind: 'topic'; topic: string }
   | { kind: 'help' }
   | { kind: 'unknown' };
@@ -43,8 +43,10 @@ export function parseQuery(input: string, known: ReadonlySet<string>): Intent {
       const n = Number(m[2]!.replace(/,/g, ''));
       const unit = (m[3] ?? '').toLowerCase();
       const mult = unit === 'k' ? 1e3 : unit === 'm' ? 1e6 : 1;
-      if (m[1] || unit) return { kind: 'trade', ticker, usd: n * mult };
-      return { kind: 'trade', ticker, tokens: n };
+      // Buys carry no side. Only a clear "sell" without "buy" is treated as a sale.
+      const side = /\bsell/i.test(raw) && !/\bbuy/i.test(raw) ? ({ side: 'sell' } as const) : {};
+      if (m[1] || unit) return { kind: 'trade', ticker, usd: n * mult, ...side };
+      return { kind: 'trade', ticker, tokens: n, ...side };
     }
   }
 
