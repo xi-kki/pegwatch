@@ -203,6 +203,7 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         ? analyzeAddress({
             code: info.code,
             beaconSlot: info.beaconSlot,
+            implSlot: info.implSlot,
             official: new Set(deps.assets.map((a) => a.contract.toLowerCase())),
           })
         : null;

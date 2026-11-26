@@ -87,6 +87,28 @@ describe('function evidence', () => {
   });
 });
 
+describe('other proxy types', () => {
+  const slot = `0x${'0'.repeat(24)}${OTHER.slice(2)}`;
+  it('an EIP-1967 implementation proxy is a proxy, not "no powers found"', () => {
+    const t = analyzeAddress({ code: '0x6001', implSlot: slot, official: new Set() }).evidence.join(
+      ' ',
+    );
+    expect(t).toContain('were not read');
+    expect(t).not.toContain('None of the owner-power functions');
+  });
+  it('code that delegates elsewhere says part of it was not read', () => {
+    const t = analyzeAddress({ code: '0x5af400', official: new Set() }).evidence.join(' ');
+    expect(t).toContain('run code stored at another address');
+  });
+  it('the byte f4 inside pushed data or metadata is not a delegate call', () => {
+    // PUSH1 0xf4, STOP, then a 3-byte metadata tail followed by its 2-byte length.
+    for (const code of ['0x60f400', '0x00a1f4f40003']) {
+      const t = analyzeAddress({ code, official: new Set() }).evidence.join(' ');
+      expect(t).not.toContain('another address');
+    }
+  });
+});
+
 describe('source evidence', () => {
   it('missing data is "no data"', () => {
     expect(sourceEvidence(null).join(' ')).toContain('no data');

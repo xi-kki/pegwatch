@@ -34,6 +34,27 @@ function functionEvidence(code: string): string {
     : 'None of the owner-power functions I look for were found in this code. That is not proof they are absent.';
 }
 
+const isSet = (slot = '') => /[1-9a-f]/i.test(slot.replace(/^0x/, ''));
+
+/** True if the code contains a DELEGATECALL instruction. Skips pushed data and Solidity metadata. */
+function delegates(code: string): boolean {
+  const bytes = code.slice(2).match(/../g) ?? [];
+  const tail = parseInt(bytes.slice(-2).join(''), 16) + 2;
+  // Solidity ends with a CBOR map (0xa1..0xa4) followed by its length in two bytes.
+  const hasMeta = tail <= bytes.length && /^a[1-4]$/.test(bytes[bytes.length - tail] ?? '');
+  const end = hasMeta ? bytes.length - tail : bytes.length;
+  for (let i = 0; i < end; i++) {
+    const op = parseInt(bytes[i]!, 16);
+    if (op === 0xf4) {
+      return true;
+    }
+    if (op >= 0x60 && op <= 0x7f) {
+      i += op - 0x5f;
+    }
+  }
+  return false;
+}
+
 const EIP1167 = /^0x363d3d373d3d3d363d73([0-9a-f]{40})5af43d82803e903d91602b57fd5bf3$/;
 
 export function minimalProxyTarget(code: string): Hex | null {
@@ -47,6 +68,8 @@ export interface CodeInput {
   official: ReadonlySet<string>;
   /** Value of the EIP-1967 beacon slot, if read. */
   beaconSlot?: string;
+  /** Value of the EIP-1967 implementation slot, if read. */
+  implSlot?: string;
   codeHash?: string;
 }
 
@@ -55,7 +78,8 @@ export interface Analysis {
   evidence: string[];
 }
 
-export function analyzeAddress({ code, official, beaconSlot, codeHash }: CodeInput): Analysis {
+export function analyzeAddress(input: CodeInput): Analysis {
+  const { code, official, beaconSlot, implSlot, codeHash } = input;
   const c = code.toLowerCase();
   // 0xef0100 + address is an EIP-7702 delegation: still a person's wallet.
   if (c === '' || c === '0x' || (c.startsWith('0xef0100') && c.length === 48)) {
@@ -82,11 +106,16 @@ export function analyzeAddress({ code, official, beaconSlot, codeHash }: CodeInp
   } else {
     evidence.push('Its code does not match the code shared by official Stock Tokens.');
   }
-  evidence.push(
-    target || /[1-9a-f]/i.test((beaconSlot ?? '').replace(/^0x/, ''))
-      ? 'It is a proxy: its functions live in other code and were not read.'
-      : functionEvidence(c),
-  );
+  if (target || isSet(beaconSlot) || isSet(implSlot)) {
+    evidence.push('It is a proxy: its functions live in other code and were not read.');
+  } else {
+    evidence.push(functionEvidence(c));
+    if (delegates(c)) {
+      evidence.push(
+        'It can run code stored at another address (a proxy or a library). Functions there were not read.',
+      );
+    }
+  }
   evidence.push(
     'Bad-deployer check: no deployer data to compare against (no verified list of bad deployers for this chain).',
   );

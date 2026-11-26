@@ -21,6 +21,8 @@ export interface ExactQuote {
 export interface CodeInfo {
   code: string;
   beaconSlot: string;
+  /** EIP-1967 implementation slot. */
+  implSlot?: string;
   /** True only if decimals() and totalSupply() both answered. A failed read counts as false. */
   isToken: boolean;
 }

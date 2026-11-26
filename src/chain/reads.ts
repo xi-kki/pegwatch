@@ -20,6 +20,7 @@ const QUOTER: Address = '0x33e885eD0Ec9bF04EcfB19341582aADCb4c8A9E7';
 const USDG: Address = '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168'; // 6 decimals
 const MULTICALL3: Address = '0xcA11bde05977b3631167028862bE2a173976CA11';
 const BEACON_SLOT = '0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50';
+const IMPL_SLOT = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc';
 const FEE_TIERS = [100, 500, 3000, 10000];
 const PROBE_USD = 10;
 
@@ -216,9 +217,10 @@ export function chainDeps(client: PublicClient = makeClient(), feedsUrl = FEEDS_
     codeInfo: (address) =>
       orNull(async () => {
         const a = getAddress(address.toLowerCase());
-        const [code, slot, isToken] = await Promise.all([
+        const [code, slot, implSlot, isToken] = await Promise.all([
           client.getCode({ address: a }),
           client.getStorageAt({ address: a, slot: BEACON_SLOT }),
+          client.getStorageAt({ address: a, slot: IMPL_SLOT }),
           // If this cannot be shown to be a token, its address is not sent to outside services.
           Promise.all([
             client.readContract({ address: a, abi: tokenAbi, functionName: 'decimals' }),
@@ -228,7 +230,12 @@ export function chainDeps(client: PublicClient = makeClient(), feedsUrl = FEEDS_
             () => false,
           ),
         ]);
-        return { code: code ?? '0x', beaconSlot: slot ?? '0x', isToken };
+        return {
+          code: code ?? '0x',
+          beaconSlot: slot ?? '0x',
+          implSlot: implSlot ?? '0x',
+          isToken,
+        };
       }),
 
     holdings: (wallet, assets) =>
