@@ -1,4 +1,5 @@
 import type { Session } from './depth';
+import validVerdict from './generated/verdict-check.js';
 import { bandsFor, POLICY, type Policy } from './policy';
 
 export type Level = 'fair' | 'slight' | 'far' | 'unknown';
@@ -124,7 +125,27 @@ const CLOSED_NOTE =
 const OFF_HOURS_NOTE =
   ' This is outside regular hours. Trading is usually thinner, so gaps are more common.';
 
-export function judge(
+/** Every verdict is checked against policy/verdict.schema.json. A bad one never reaches the user. */
+export function checkVerdict(v: Verdict): Verdict {
+  // JSON Schema accepts NaN as a number, so that case is checked in code.
+  const finite = v.gapPct === null || Number.isFinite(v.gapPct);
+  return finite && validVerdict(v)
+    ? v
+    : {
+        level: 'unknown',
+        gapPct: null,
+        direction: 'none',
+        headline: 'Check failed',
+        detail: 'Pegwatch could not confirm its own result, so it is not showing one.',
+        policyVersion: POLICY.version,
+      };
+}
+
+export function judge(input: JudgeInput, policy: Policy = POLICY): Verdict {
+  return checkVerdict(evaluate(input, policy));
+}
+
+function evaluate(
   { market, reference, halted, marketOpen, session, oraclePaused, referenceSpreadPct }: JudgeInput,
   policy: Policy = POLICY,
 ): Verdict {

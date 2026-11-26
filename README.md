@@ -88,6 +88,8 @@ npx vite-node scripts/attest-demo.ts          # live reads, sign, verify, tamper
 npx vite-node scripts/sample.ts NVDA TSLA     # record one drift sample each
 ```
 
+Full design, diagrams, failure modes and honest status: [docs/verification-plan.md](docs/verification-plan.md).
+
 ## Data sources
 
 | Source | Used for | Official |

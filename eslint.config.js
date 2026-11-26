@@ -4,7 +4,7 @@ import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist', 'node_modules', 'public', '.vercel', 'coverage'] },
+  { ignores: ['dist', 'node_modules', 'public', '.vercel', 'coverage', 'src/core/generated'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

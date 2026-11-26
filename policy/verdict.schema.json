@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["level", "gapPct", "direction", "headline", "detail", "policyVersion"],
+  "properties": {
+    "level": { "type": "string", "enum": ["fair", "slight", "far", "unknown"] },
+    "gapPct": { "type": ["number", "null"] },
+    "direction": { "type": "string", "enum": ["premium", "discount", "none"] },
+    "headline": { "type": "string" },
+    "detail": { "type": "string" },
+    "policyVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }
+  },
+  "if": { "properties": { "level": { "enum": ["fair", "slight", "far"] } } },
+  "then": { "properties": { "gapPct": { "type": "number" } } }
+}
