@@ -2,7 +2,7 @@
  * Records one drift sample per ticker into data/drift.jsonl.
  * Run: npx vite-node scripts/sample.ts NVDA TSLA SPY   (schedule every 15 minutes)
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, openSync, readFileSync } from 'node:fs';
 import { sessionOf } from '../src/core/depth';
 import { toDriftRow, type DriftRow } from '../src/core/drift';
 import { spreadPct } from '../src/core/spread';
@@ -26,16 +26,16 @@ const num = (v: unknown): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
-const seen = new Set(
-  existsSync(FILE)
-    ? readFileSync(FILE, 'utf8')
-        .split('\n')
-        .filter(Boolean)
-        .map((l) => JSON.parse(l) as DriftRow)
-        .map((r) => `${r.token}|${r.bucket}`)
-    : [],
-);
 mkdirSync('data', { recursive: true });
+// One handle for reading and appending: no gap between checking the file and using it.
+const file = openSync(FILE, 'a+');
+const seen = new Set(
+  readFileSync(file, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as DriftRow)
+    .map((r) => `${r.token}|${r.bucket}`),
+);
 
 const { assets } = await get('https://api.robinhood.com/rhj/assets');
 let failures = 0;
@@ -74,7 +74,7 @@ for (const symbol of symbols) {
       process.stdout.write(`${symbol} skipped, already sampled\n`);
       continue;
     }
-    appendFileSync(FILE, `${JSON.stringify(row)}\n`);
+    appendFileSync(file, `${JSON.stringify(row)}\n`);
     process.stdout.write(`${symbol} gap=${row.gapBps}bps ${row.level} ${row.session}\n`);
   } catch (e) {
     failures++;
