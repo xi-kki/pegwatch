@@ -36,7 +36,7 @@ flowchart TB
 | 3 | Trade-impact math | In the app, partial | One Uniswap v3 pool |
 | 4 | Corporate actions | Partial | No history engine or published root |
 | 5 | Market state | Built | Alpaca is a mock by design |
-| 6 | Policy engine | Built | Two cross-check limits are still in code |
+| 6 | Policy engine | Built | None for the verdict and cross-check limits |
 | 7 | Drift history | Script | No schedule, hosted database or chart |
 | 8 | Copycat evidence | In the app, partial | No similarity, deployer clusters or bad-deployer list. Proxy code is not followed |
 
@@ -224,7 +224,7 @@ flowchart TD
 
 ## 6. Versioned policy engine
 
-**How.** Verdict limits are in `policy/policy-v1.3.json` (version 1.3.2) with a changelog; v1.0 keeps the original gap and trade limits. `ajv` validates policies in tests, plus a code rule that the fair limit is below the far limit. Every verdict is stamped with the policy version, then checked against `policy/verdict.schema.json` using a validator compiled ahead of time, because the site forbids `eval`.
+**How.** Verdict limits are in `policy/policy-v1.3.json` (version 1.3.4) with a changelog; v1.0 keeps the original gap and trade limits. `ajv` validates policies in tests, plus a code rule that the fair limit is below the far limit. Every verdict is stamped with the policy version, then checked against `policy/verdict.schema.json` using a validator compiled ahead of time, because the site forbids `eval`.
 
 ```mermaid
 flowchart LR
@@ -249,7 +249,7 @@ To change a rule: edit the policy, raise the version, add a changelog line, upda
 | Schema accepts a wrong but well-formed verdict | Behaviour tests cover the rules; a schema checks shape |
 | `NaN` passes JSON Schema | Rejected in code |
 
-**Still in code:** the 1% warning between two web prices, and the feed cross-check (1%, only for readings under an hour old). These add warnings and do not set the verdict level. Trade-size verdicts are not schema-checked.
+**Cross-checks:** the DexScreener and Chainlink limits (1% each, `crossCheck` in the policy file) add warnings and do not set the verdict level. The one-hour freshness window for Chainlink is still in code. Trade-size verdicts are not schema-checked.
 
 ## 7. Continuous drift history
 

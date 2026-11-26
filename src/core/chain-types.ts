@@ -25,6 +25,9 @@ export interface CodeInfo {
   implSlot?: string;
   /** True only if decimals() and totalSupply() both answered. A failed read counts as false. */
   isToken: boolean;
+  /** What the token calls itself on-chain. A claim, not proof. */
+  symbol?: string;
+  name?: string;
 }
 export interface WalletBalance {
   symbol: string;

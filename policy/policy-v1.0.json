@@ -8,5 +8,6 @@
     "overnight": { "fairPct": 0.5, "farPct": 2 },
     "closed": { "fairPct": 0.5, "farPct": 2 }
   },
-  "trade": { "fairPct": 0.5, "farPct": 2 }
+  "trade": { "fairPct": 0.5, "farPct": 2 },
+  "crossCheck": { "dexPct": 1, "feedPct": 1 }
 }

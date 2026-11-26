@@ -1,3 +1,5 @@
+import holidays from '../../policy/holidays.json';
+
 export type Level2 = Array<[number, number]>; // [price, base size], best price first
 export type Session = 'market' | 'extended' | 'overnight' | 'closed';
 
@@ -40,8 +42,12 @@ export function bookImpact(
 }
 
 let etFmt: Intl.DateTimeFormat | undefined;
+let dateFmt: Intl.DateTimeFormat | undefined;
+/** YYYY-MM-DD in New York. */
+const nyDate = (d: Date) =>
+  (dateFmt ??= new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' })).format(d);
 
-/** Approximate Robinhood session in New York time. Holidays are not modelled. */
+/** Approximate Robinhood session in New York time, with NYSE holidays from policy/holidays.json. */
 export function sessionOf(d: Date): Session {
   etFmt ??= new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York',
@@ -57,6 +63,14 @@ export function sessionOf(d: Date): Session {
   if (day === 'Sat' || (day === 'Fri' && m >= 1200) || (day === 'Sun' && m < 1200)) {
     return 'closed';
   }
+  // From 20:00 the session belongs to the next day's trading date.
+  const tradeDate = nyDate(new Date(d.getTime() + (m >= 1200 ? 4 * 3_600_000 : 0)));
+  if (holidays.closed.includes(tradeDate)) {
+    return 'closed';
+  }
+  if (m >= 780 && m < 1200 && holidays.earlyClose.includes(tradeDate)) {
+    return 'extended';
+  }
   if (day === 'Sun' || m >= 1200 || m < 240) {
     return 'overnight';
   }
@@ -71,7 +85,7 @@ export function sessionLabel(s: Session): string {
     market: 'Regular hours',
     extended: 'Extended hours',
     overnight: 'Overnight session',
-    closed: 'Weekend, markets closed',
+    closed: 'Markets closed (weekend or holiday)',
   }[s];
 }
 

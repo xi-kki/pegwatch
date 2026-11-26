@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+- A price is no longer called fair when the pool is under $10,000, price sources disagree beyond the policy limits, or the pause flag cannot be read (policy 1.3.4)
+- US market holidays and early closes through 2027
+- Cross-check limits moved into the policy file
+
+### Fixed
+- A failed official-list load can no longer make a real token look unofficial
+- Amounts such as "1,000" and "$1.5 billion" are read correctly, and unclear ones are refused
+- Transaction hashes are no longer read as addresses
+- Inactive official tokens, buy tax, missing safety scans and disguised tickers are reported
+
 ### Added
 - Live sell quotes (token to USDG)
 - Unlisted token contracts: Sourcify source and deployer records, and owner-power function names read from bytecode with whatsabi

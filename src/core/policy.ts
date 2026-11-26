@@ -14,6 +14,10 @@ export interface Policy {
   trade: Bands;
   /** Widest reference bid-to-ask spread that still allows a price verdict. Absent: no limit. */
   maxQuoteSpreadPct?: number;
+  /** Price gaps above these, in percent, add a "sources disagree" warning. */
+  crossCheck: { dexPct: number; feedPct: number };
+  /** A pool smaller than this (USD) is never called fairly priced. Absent: no limit. */
+  minPoolUsd?: number;
 }
 
 /** Validated against policy/policy.schema.json in tests and in Node jobs (never with eval in the browser). */

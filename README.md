@@ -80,7 +80,7 @@ flowchart LR
 
 ### Verdict rules
 
-Limits live in versioned, schema-checked files in [policy/](policy/). Every price verdict carries its policy version. When Robinhood's bid and ask are more than 1% apart, a price is never called fair. If it is outside the whole quote range by 0.5% or more, it is still flagged with the smallest possible gap; otherwise the verdict is unclear. The current rules (`policy/policy-v1.3.json`, version 1.3.2) are strict: 0.5% and 2% in every market session. Limits can differ by session, but will not be widened until recorded history supports it. A trading halt or paused price feed is never "fair".
+Limits live in versioned, schema-checked files in [policy/](policy/). Every price verdict carries its policy version. When Robinhood's bid and ask are more than 1% apart, a price is never called fair. If it is outside the whole quote range by 0.5% or more, it is still flagged with the smallest possible gap; otherwise the verdict is unclear. The current rules (`policy/policy-v1.3.json`, version 1.3.4) are strict: 0.5% and 2% in every market session. Limits can differ by session, but will not be widened until recorded history supports it. A trading halt or paused price feed is never "fair".
 
 Trade impact comes from an on-chain quote by the Uniswap v3 quoter against one USDG pool, for buys and sells. Uniswap v4 and Aerodrome pools are not included. If no quote is available, a clearly labelled rough estimate from pool liquidity is shown instead.
 
@@ -184,8 +184,8 @@ docs/        design, label guide, screenshots
 
 - Stock Tokens are not offered to persons in the US, Canada, the UK or Switzerland, and availability varies elsewhere. Check your own eligibility.
 - Pool price and liquidity depend on GeckoTerminal. Thin or empty pools return "no live market price".
-- Market sessions are estimated from New York time. Market holidays are not modelled.
-- A lookalike is named only when its ticker matches exactly. Any other unlisted address is still shown as not official.
+- Market sessions are estimated from New York time, with NYSE holidays and early closes listed through 2027 (`policy/holidays.json`).
+- A lookalike is named when its ticker matches after removing disguises such as look-alike letters. Close spellings are not matched. Any other unlisted address is still shown as not official.
 - Owner-power checks read function names in bytecode. Proxy code is not followed.
 - Pegwatch is an independent project. It is not affiliated with, endorsed by or sponsored by Robinhood. It is not financial advice.
 

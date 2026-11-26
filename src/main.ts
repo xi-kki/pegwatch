@@ -93,10 +93,8 @@ const loadChain = () =>
       chain = null;
       return undefined;
     }));
-const ready = Promise.all([
-  getAssets().then((a) => (assets = a)),
-  getCorpActions().then((c) => (corp = c)),
-]);
+const loadAssets = () => getAssets().then((a) => (assets = a));
+const ready = Promise.all([loadAssets(), getCorpActions().then((c) => (corp = c))]);
 const result = $('result');
 
 function renderCard(host: HTMLElement, a: Answer) {
@@ -233,6 +231,10 @@ async function ask(text: string, from: 'hero' | 'faq') {
     return;
   }
   await ready.catch(() => undefined);
+  // A failed first load is retried on the next question.
+  if (!assets.length) {
+    await loadAssets().catch(() => undefined);
+  }
   const intent = parseQuery(q, new Set(assets.map((a) => a.tokenSymbol)));
   if (intent.kind === 'topic' || intent.kind === 'help') {
     openLesson(intent.kind === 'topic' ? intent.topic : 'robinhood');
@@ -258,6 +260,7 @@ async function ask(text: string, from: 'hero' | 'faq') {
       getLighter,
       corp,
       chain: await loadChain(),
+      chainRequired: true,
       now: () => new Date(),
     };
     renderCard(out, await answer(intent, deps));
@@ -300,34 +303,36 @@ for (const text of ['NVDA', 'Buy $50,000 of NVDA', 'I hold 10 TSLA', 'What is a 
 }
 
 // ---------- token strip: Robinhood's own list, sliding ----------
-void ready.then(() => {
-  const strip = $('strip');
-  const list = assets.filter((a) => a.logoUrl).slice(0, 48);
-  if (!list.length) {
-    strip.parentElement?.setAttribute('hidden', '');
-    return;
-  }
-  for (let copy = 0; copy < 2; copy++) {
-    for (const a of list) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tok';
-      if (copy === 1) {
-        b.tabIndex = -1;
-        b.setAttribute('aria-hidden', 'true');
-      }
-      const img = document.createElement('img');
-      img.src = a.logoUrl!;
-      img.alt = '';
-      img.width = 22;
-      img.height = 22;
-      img.loading = 'lazy';
-      img.referrerPolicy = 'no-referrer';
-      const s = document.createElement('span');
-      s.textContent = a.tokenSymbol;
-      b.append(img, s);
-      b.addEventListener('click', () => void ask(a.tokenSymbol, 'hero'));
-      strip.appendChild(b);
+void ready
+  .catch(() => undefined)
+  .then(() => {
+    const strip = $('strip');
+    const list = assets.filter((a) => a.logoUrl && a.status === 'ASSET_STATUS_ACTIVE').slice(0, 48);
+    if (!list.length) {
+      strip.parentElement?.setAttribute('hidden', '');
+      return;
     }
-  }
-});
+    for (let copy = 0; copy < 2; copy++) {
+      for (const a of list) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tok';
+        if (copy === 1) {
+          b.tabIndex = -1;
+          b.setAttribute('aria-hidden', 'true');
+        }
+        const img = document.createElement('img');
+        img.src = a.logoUrl!;
+        img.alt = '';
+        img.width = 22;
+        img.height = 22;
+        img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+        const s = document.createElement('span');
+        s.textContent = a.tokenSymbol;
+        b.append(img, s);
+        b.addEventListener('click', () => void ask(a.tokenSymbol, 'hero'));
+        strip.appendChild(b);
+      }
+    }
+  });

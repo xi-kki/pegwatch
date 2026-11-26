@@ -87,7 +87,6 @@ export async function getAssets(): Promise<Asset[]> {
   }
   const raw = await getJson<{ assets: Array<Record<string, any>> }>('/rh/rhj/assets');
   const data = raw.assets
-    .filter((a) => a.status === 'ASSET_STATUS_ACTIVE')
     .map((a) => ({
       tokenSymbol: String(a.tokenSymbol),
       tokenName: String(a.tokenName),
@@ -108,6 +107,10 @@ export async function getAssets(): Promise<Asset[]> {
         : undefined,
     }))
     .filter((a) => a.contract);
+  if (!data.length) {
+    // Never cache or use an empty list: it would make every real token look unofficial.
+    throw new Error('empty official list');
+  }
   assetCache = { at: Date.now(), data };
   return data;
 }

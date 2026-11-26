@@ -1,6 +1,8 @@
 import type { Asset, Dex, Lighter, Pool, Quote, Security, SourceInfo } from './api';
 import type { ChainDeps, ExactQuote, FeedPrice, TokenState } from './chain-types';
 import { analyzeAddress, sourceEvidence } from './copycat';
+import { dexDisagreementPct, feedDisagreementPct } from './cross-check';
+import { claimsRobinhood, plainTicker } from './lookalike';
 import { bandsFor, POLICY } from './policy';
 import { walletAnswer } from './wallet-answer';
 import { spreadPct } from './spread';
@@ -33,6 +35,8 @@ export interface Deps {
   getSource?(address: string): Promise<SourceInfo | null>;
   getLighter?(symbol: string): Promise<Lighter | null>;
   corp?: CorpAction[];
+  /** The app expects chain reads, so their absence is a failed check. */
+  chainRequired?: boolean;
   /** On-chain reads. Without them, answers use web sources only. */
   chain?: ChainDeps;
 }
@@ -79,6 +83,35 @@ function notOfficial(symbol: string): Answer {
   };
 }
 
+export const LIST_UNAVAILABLE: Answer = {
+  title: 'Official list unavailable',
+  level: 'unknown',
+  lines: [
+    'I could not load Robinhood’s official Stock Token list, so I cannot say what is real or fake. Try again in a moment.',
+  ],
+  facts: [],
+};
+
+const isActive = (a: Asset) => a.status === 'ASSET_STATUS_ACTIVE';
+
+function inactive(asset: Asset): Answer {
+  return {
+    title: `${asset.tokenSymbol}: Official, but not active`,
+    level: 'unknown',
+    lines: [
+      'This token is on Robinhood’s official list, but the list does not show it as active. I will not judge its price or trade size. Check Robinhood before you do anything.',
+    ],
+    facts: [['Contract', short(asset.contract)]],
+    logo: asset.logoUrl,
+  };
+}
+
+const UNREADABLE = {
+  number: 'I could not tell how big that number is. Write it like 1000, 1,000, 1.5k or $2 million.',
+  address:
+    'That is not a whole address. A token or wallet address is 0x plus 40 characters, 42 characters in total. A longer one is usually a transaction ID.',
+};
+
 type Side = 'buy' | 'sell';
 
 const fairLabel = (q: ExactQuote, side: Side = 'buy') =>
@@ -122,9 +155,9 @@ function addChainFacts(
     const age = now.getTime() / 1000 - feed.updatedAt;
     facts.push(['Chainlink feed (on-chain)', `${usd(feed.price)}, updated ${ago(age)}`]);
     // Compare only a recent feed: it holds its last price while stock markets are closed.
-    if (reference && age < 3600 && Math.abs(feed.price / reference - 1) > 0.01) {
+    if (age < 3600 && feedDisagreementPct(feed.price, reference) !== null) {
       lines.push(
-        'The on-chain feed and Robinhood’s price differ by more than 1%. Check again before you trade.',
+        `The on-chain feed and Robinhood’s price differ by more than ${POLICY.crossCheck.feedPct}%. Check again before you trade.`,
       );
     }
   }
@@ -140,7 +173,13 @@ function addChainFacts(
 }
 
 export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
-  const bySymbol = (s: string) => deps.assets.find((a) => a.tokenSymbol === s);
+  const bySymbol = (s: string) => {
+    const same = deps.assets.filter((a) => a.tokenSymbol === s);
+    return same.find(isActive) ?? same[0];
+  };
+  if (!deps.assets.length && intent.kind !== 'help' && intent.kind !== 'topic') {
+    return LIST_UNAVAILABLE;
+  }
 
   switch (intent.kind) {
     case 'help':
@@ -150,7 +189,11 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       return {
         ...HELP,
         title: 'I did not catch that',
-        lines: ['Try a ticker (NVDA), a token address (0x…), "I hold 10 TSLA", or "how do I buy".'],
+        lines: [
+          intent.reason
+            ? UNREADABLE[intent.reason]
+            : 'Try a ticker (NVDA), a token address (0x…), "I hold 10 TSLA", or "how do I buy".',
+        ],
       };
 
     case 'topic': {
@@ -173,6 +216,9 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
     case 'address': {
       const lower = intent.address.toLowerCase();
       const hit = deps.assets.find((a) => a.contract.toLowerCase() === lower);
+      if (hit && !isActive(hit)) {
+        return inactive(hit);
+      }
       if (hit) {
         return {
           title: `Real: ${hit.tokenSymbol}`,
@@ -227,7 +273,11 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         deps.getDex?.(intent.address) ?? Promise.resolve(null),
         deps.getSource?.(intent.address) ?? Promise.resolve(null),
       ]);
-      const copycat = pool.symbol ? bySymbol(pool.symbol.toUpperCase()) : undefined;
+      // The chain's own answer comes first, so this works when price services are down.
+      const copycat = [info?.symbol, pool.symbol]
+        .map((s) => (s ? bySymbol(plainTicker(s)) : undefined))
+        .find(Boolean);
+      const claims = claimsRobinhood(info?.name) || claimsRobinhood(pool.name);
       const lines = [
         'This address is NOT on Robinhood’s official Stock Token list. Do not treat it as the real stock.',
       ];
@@ -235,6 +285,9 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         lines.push(
           `It uses the ticker ${copycat.tokenSymbol}, but the real one is ${short(copycat.contract)}. This looks like a copy.`,
         );
+      }
+      if (claims) {
+        lines.push('Its name says it is a Robinhood Token, but its address is not on the list.');
       }
       if (analysis) {
         lines.push(...analysis.evidence);
@@ -244,7 +297,7 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       }
       const facts: Array<[string, string]> = [
         ['Contract', short(intent.address)],
-        ['Name it claims', pool.name ?? 'unknown'],
+        ['Name it claims', info?.name ?? pool.name ?? 'unknown'],
         ['Official match', copycat ? copycat.contract : 'none'],
       ];
       if (sec?.known) {
@@ -255,8 +308,13 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         if (sec.cannotSellAll) {
           flags.push('cannot sell all');
         }
-        if ((sec.sellTax ?? 0) > 0.1) {
-          flags.push(`sell tax ${((sec.sellTax ?? 0) * 100).toFixed(0)}%`);
+        for (const [side, tax] of [
+          ['buy', sec.buyTax],
+          ['sell', sec.sellTax],
+        ] as const) {
+          if (tax && tax > 0) {
+            flags.push(`${side} tax ${Number((tax * 100).toFixed(2))}%`);
+          }
         }
         if (sec.hiddenOwner) {
           flags.push('hidden owner');
@@ -272,11 +330,15 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         }
         facts.push([
           'Safety scan (GoPlus)',
-          flags.length ? `${flags.length} warning(s)` : 'No major flags',
+          flags.length
+            ? `${flags.length} warning(s)`
+            : 'No warnings from this scan (not proof it is trustworthy)',
         ]);
         if (sec.holders) {
           facts.push(['Holders', sec.holders.toLocaleString('en-US')]);
         }
+      } else if (deps.getSecurity) {
+        facts.push(['Safety scan (GoPlus)', 'No data (the scan gave no result)']);
       }
       const top = deepest(dex);
       if (top) {
@@ -284,6 +346,7 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       }
       return {
         title: copycat ? 'Fake: lookalike ticker' : 'Not an official Stock Token',
+        // Anything unlisted is red: missing a copycat costs more than a false alarm.
         level: 'fake',
         lines,
         facts,
@@ -294,6 +357,9 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       const asset = bySymbol(intent.ticker);
       if (!asset) {
         return notOfficial(intent.ticker);
+      }
+      if (!isActive(asset)) {
+        return inactive(asset);
       }
       const [quote, pool0, dex, state, feed, fair] = await Promise.all([
         deps.getQuote(asset.tokenSymbol),
@@ -306,7 +372,17 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       const pool = withDexFallback(pool0, dex);
       const now = deps.now();
       const session = sessionOf(now);
+      const unclear =
+        (spreadPct(quote.bid, quote.ask) ?? 0) > (POLICY.maxQuoteSpreadPct ?? Infinity);
+      const top = deepest(dex);
+      const recent = recentPrice(feed, now);
+      const known = [top?.liq, pool.reserveUsd].filter((n): n is number => typeof n === 'number');
       const v = judge({
+        liquidityUsd: known.length ? Math.max(...known) : null,
+        disagreementPct:
+          dexDisagreementPct(pool.priceUsd, top?.price) ??
+          (unclear ? null : feedDisagreementPct(recent, quote.tokenMid)),
+        pauseUnchecked: Boolean(deps.chain || deps.chainRequired) && !state,
         market: pool.priceUsd,
         reference: quote.tokenMid,
         halted: quote.halted,
@@ -314,11 +390,8 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         session,
         oraclePaused: state?.oraclePaused,
         referenceSpreadPct: spreadPct(quote.bid, quote.ask),
-        secondReference: recentPrice(feed, now),
+        secondReference: recent,
       });
-      const unclear =
-        (spreadPct(quote.bid, quote.ask) ?? 0) > (POLICY.maxQuoteSpreadPct ?? Infinity);
-      const top = deepest(dex);
       const reserve = top?.liq ?? pool.reserveUsd;
       const tradableNow =
         asset.caps && session !== 'closed'
@@ -343,9 +416,10 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
             'DexScreener price',
             `${usd(top.price)} (${diff >= 0 ? '+' : ''}${diff.toFixed(2)}%)`,
           ]);
-          if (Math.abs(diff) > 1) {
+          const apart = dexDisagreementPct(pool.priceUsd, top.price);
+          if (apart !== null) {
             lines.push(
-              `Two price sources disagree by ${Math.abs(diff).toFixed(2)}%. Check again before you trade.`,
+              `Two price sources disagree by ${apart.toFixed(2)}%. Check again before you trade.`,
             );
           }
         }
@@ -392,6 +466,9 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       const asset = bySymbol(intent.ticker);
       if (!asset) {
         return notOfficial(intent.ticker);
+      }
+      if (!isActive(asset)) {
+        return inactive(asset);
       }
       const [quote, pool0, dex, book] = await Promise.all([
         deps.getQuote(asset.tokenSymbol),

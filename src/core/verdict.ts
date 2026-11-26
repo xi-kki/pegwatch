@@ -124,6 +124,12 @@ interface JudgeInput {
   referenceSpreadPct?: number | null;
   /** A recent on-chain feed price. Used only when the quote is wide, and only to add a warning. */
   secondReference?: number | null;
+  /** Pool size in USD. null: it could not be read. undefined: not part of this check. */
+  liquidityUsd?: number | null;
+  /** Two sources differ by more than the policy's cross-check limit, in percent. */
+  disagreementPct?: number | null;
+  /** The on-chain pause flag could not be read. */
+  pauseUnchecked?: boolean;
 }
 
 const CLOSED_NOTE =
@@ -216,8 +222,50 @@ export function checkVerdict(v: Verdict): Verdict {
       };
 }
 
+/** Takes "fair" away when something it depends on is missing or doubtful. Never adds "fair". */
+function guard(v: Verdict, input: JudgeInput, policy: Policy): Verdict {
+  const thin =
+    policy.minPoolUsd !== undefined &&
+    typeof input.liquidityUsd === 'number' &&
+    input.liquidityUsd < policy.minPoolUsd;
+  if (v.level !== 'fair') {
+    return thin && v.level !== 'unknown'
+      ? {
+          ...v,
+          detail: `${v.detail} This pool is very small, so one trade can change the price a lot.`,
+        }
+      : v;
+  }
+  const withhold = (headline: string, detail: string): Verdict => ({
+    level: 'unknown',
+    gapPct: null,
+    direction: 'none',
+    headline,
+    detail,
+    policyVersion: v.policyVersion,
+  });
+  if (input.pauseUnchecked)
+    return withhold(
+      'Pause check failed',
+      'I could not read whether this token’s price feed is paused, so I will not call the price fair. Try again soon.',
+    );
+  if (thin)
+    return withhold(
+      'Pool too thin to judge',
+      `The pool holds under $${policy.minPoolUsd!.toLocaleString('en-US')}. Its price can move a lot on a small trade, so I will not call it fair.`,
+    );
+  if (input.disagreementPct !== null && input.disagreementPct !== undefined)
+    return withhold(
+      'Price sources disagree',
+      `Two price sources differ by ${input.disagreementPct.toFixed(2)}%, so I will not call this price fair. Check again before you trade.`,
+    );
+  return input.liquidityUsd === null
+    ? { ...v, detail: `${v.detail} I could not read the pool’s size.` }
+    : v;
+}
+
 export function judge(input: JudgeInput, policy: Policy = POLICY): Verdict {
-  return checkVerdict(evaluate(input, policy));
+  return checkVerdict(guard(evaluate(input, policy), input, policy));
 }
 
 function evaluate(

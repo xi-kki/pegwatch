@@ -18,6 +18,12 @@ const address = (i: number) => `0x${String(i + 1).padStart(40, '0')}`;
 function deps() {
   const chain = {
     feed: async () => null,
+    tokenState: async () => ({
+      multiplier: E18,
+      newMultiplier: E18,
+      effectiveAt: 0,
+      oraclePaused: false,
+    }),
     codeInfo: async () => null,
     holdings: async () => ({
       balances: held.map(([symbol, raw], i) => ({
@@ -30,7 +36,17 @@ function deps() {
     }),
   } as unknown as ChainDeps;
   return {
-    assets: [],
+    // A loaded official list. Without one the app refuses to answer.
+    assets: [
+      {
+        tokenSymbol: 'ZBIG',
+        tokenName: 'ZBIG',
+        currentMultiplier: '1',
+        pendingMultiplier: '',
+        status: 'ASSET_STATUS_ACTIVE',
+        contract: address(held.length - 1),
+      },
+    ],
     chain,
     now: () => new Date('2026-11-24T17:00:00Z'),
     getQuote: vi.fn(async (symbol: string) => {

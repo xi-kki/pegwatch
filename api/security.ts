@@ -11,6 +11,9 @@ interface Res {
 const ADDRESS = /^0x[a-fA-F0-9]{40}$/;
 const flag = (v: unknown) => v === '1' || v === 1 || v === true;
 const num = (v: unknown) => {
+  if (v === '' || v === null || v === undefined) {
+    return null;
+  }
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };

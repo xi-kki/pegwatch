@@ -96,9 +96,14 @@ export async function walletAnswer(address: string, deps: Deps): Promise<Answer>
         const dex = pool?.priceUsd ? null : ((await deps.getDex?.(h.contract)) ?? null);
         const empty = { priceUsd: null, name: null, symbol: null };
         const feed = wide ? ((await deps.chain?.feed(h.symbol)) ?? null) : null;
+        const priced = withDexFallback(pool ?? empty, dex);
+        const state = (await deps.chain?.tokenState(h.contract).catch(() => null)) ?? null;
         const v = judge({
           secondReference: recentPrice(feed, now),
-          market: withDexFallback(pool ?? empty, dex).priceUsd,
+          market: priced.priceUsd,
+          liquidityUsd: priced.reserveUsd ?? null,
+          oraclePaused: state?.oraclePaused,
+          pauseUnchecked: !state,
           reference: quote.tokenMid,
           halted: quote.halted,
           marketOpen: session === 'market',

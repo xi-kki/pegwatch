@@ -1,7 +1,9 @@
 {
-  "version": "1.3.2",
+  "version": "1.3.4",
   "effective": "2026-11-26",
   "changelog": [
+    "1.3.4: a price is never called fair when the pool is under minPoolUsd, price sources disagree beyond the cross-check limits, or the pause flag cannot be read.",
+    "1.3.3: the two cross-check limits (DexScreener and Chainlink, 1% each) moved from code into this file. Values unchanged.",
     "1.3.2: with a wide quote, a Chainlink reading under an hour old that differs by the fair limit raises a warning. It never produces fair.",
     "1.3.1: with a wide quote, a price outside the whole bid-to-ask range by the fair limit or more is still flagged, as a minimum gap.",
     "1.3.0: no price verdict when the Robinhood bid and ask are more than 1% apart, because the midpoint may then be off by more than the 0.5% fair limit.",
@@ -31,5 +33,7 @@
     "fairPct": 0.5,
     "farPct": 2
   },
-  "maxQuoteSpreadPct": 1
+  "maxQuoteSpreadPct": 1,
+  "crossCheck": { "dexPct": 1, "feedPct": 1 },
+  "minPoolUsd": 10000
 }

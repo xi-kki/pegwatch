@@ -26,6 +26,8 @@ const PROBE_USD = 10;
 
 const tokenAbi = parseAbi([
   'function balanceOf(address) view returns (uint256)',
+  'function symbol() view returns (string)',
+  'function name() view returns (string)',
   'function uiMultiplier() view returns (uint256)',
   'function newUIMultiplier() view returns (uint256)',
   'function effectiveAt() view returns (uint256)',
@@ -230,7 +232,17 @@ export function chainDeps(client: PublicClient = makeClient(), feedsUrl = FEEDS_
             () => false,
           ),
         ]);
+        const claim = (functionName: 'symbol' | 'name') =>
+          client.readContract({ address: a, abi: tokenAbi, functionName }).then(
+            (v) => String(v).slice(0, 80),
+            () => undefined,
+          );
+        const [symbol, name] = isToken
+          ? await Promise.all([claim('symbol'), claim('name')])
+          : [undefined, undefined];
         return {
+          symbol,
+          name,
           code: code ?? '0x',
           beaconSlot: slot ?? '0x',
           implSlot: implSlot ?? '0x',

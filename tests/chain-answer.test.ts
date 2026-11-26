@@ -149,7 +149,7 @@ describe('unavailable pool price', () => {
         ...deps(chain()),
         getPool: down,
         getDex: async () => ({
-          pairs: [{ dex: 'x', price: 100, liq: 5000, vol: 1, quote: 'USDG' }],
+          pairs: [{ dex: 'x', price: 100, liq: 50_000, vol: 1, quote: 'USDG' }],
         }),
       },
     );

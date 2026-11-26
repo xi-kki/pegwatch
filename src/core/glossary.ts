@@ -92,6 +92,27 @@ export const GLOSSARY: Entry[] = [
   ),
   e(
     'Price',
+    'Pool too thin to judge',
+    'The pool is very small, so its price can move a lot on one small trade. Pegwatch will not call it fair.',
+    'Be very careful. A small trade may get a much worse price.',
+    /^Pool too thin to judge$/,
+  ),
+  e(
+    'Price',
+    'Price sources disagree',
+    'Two sources show prices that differ by more than the allowed amount, so Pegwatch cannot tell which is right.',
+    'Check again later before you trade.',
+    /^Price sources disagree$/,
+  ),
+  e(
+    'Price',
+    'Pause check failed',
+    'Pegwatch could not read from the blockchain whether the price feed is paused, so it will not call the price fair.',
+    'Try again soon. Do not assume the price is fine.',
+    /^Pause check failed$/,
+  ),
+  e(
+    'Price',
     'Check failed',
     'Pegwatch’s own result did not pass its self-check, so it is hidden.',
     'Do not read anything into it. Try again.',
@@ -161,6 +182,21 @@ export const GLOSSARY: Entry[] = [
     'The ticker or address is not on the official list. If the card says it could not check further, Pegwatch does not know what the address is.',
     'Check the spelling or address, or try again soon.',
     /(^N|is n)ot on the official list$/,
+  ),
+
+  e(
+    'Is it real?',
+    'Official, but not active',
+    'The token is on Robinhood’s official list but is not marked active there.',
+    'Check with Robinhood before you trade it.',
+    /^Official, but not active$/,
+  ),
+  e(
+    'Other',
+    'Official list unavailable',
+    'Pegwatch could not load Robinhood’s official list, so it cannot say what is real or fake.',
+    'Try again in a moment. Do not judge a token without the list.',
+    /^Official list unavailable$/,
   ),
 
   e(
@@ -276,7 +312,7 @@ export const GLOSSARY: Entry[] = [
   e(
     'Words on the card',
     'Robinhood session',
-    'The trading period right now, such as regular, extended, overnight or weekend. Market holidays may not be recognised.',
+    'The trading period right now, such as regular, extended, overnight or closed. US market holidays through 2027 are included.',
     'Expect thinner trading outside regular hours.',
   ),
   e(
@@ -294,7 +330,7 @@ export const GLOSSARY: Entry[] = [
   e(
     'Words on the card',
     'Safety scan (GoPlus)',
-    'Warnings from an outside scanner about a token that is not on the list. "No major flags" does not mean it is trustworthy.',
+    'Warnings from an outside scanner about a token that is not on the list. No warnings does not mean it is trustworthy, and "No data" means it was not scanned.',
     'Treat every unlisted token with care.',
   ),
   e(
