@@ -25,6 +25,7 @@ export default async function handler(req: Req, res: Res): Promise<void> {
   try {
     const r = await fetch(
       `https://api.gopluslabs.io/api/v1/token_security/4663?contract_addresses=${address}`,
+      { signal: AbortSignal.timeout(6000) },
     );
     if (!r.ok) {
       res.status(502).json({ error: 'upstream unavailable' });

@@ -28,7 +28,10 @@ export default async function handler(req: Req, res: Res): Promise<void> {
   try {
     const upstream = await fetch(
       `https://api.geckoterminal.com/api/v2/networks/robinhood/tokens/${address}`,
-      { headers: { accept: 'application/json;version=20230302' } },
+      {
+        headers: { accept: 'application/json;version=20230302' },
+        signal: AbortSignal.timeout(6000),
+      },
     );
     if (!upstream.ok) {
       res.status(502).json({ error: 'upstream unavailable' });

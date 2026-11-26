@@ -119,7 +119,7 @@ Every optional source has a hard time limit and fails to nothing, so a slow or d
 
 ## Run it locally
 
-Requires Node 20 or newer.
+Requires Node 22.12 or newer.
 
 ```bash
 git clone https://github.com/xi-kki/pegwatch.git

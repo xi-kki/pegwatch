@@ -227,6 +227,12 @@ export const GLOSSARY: Entry[] = [
   ),
   e(
     'Words on the card',
+    'Price not checked and value unknown',
+    '"Price not checked" means this smaller holding got a value but no price warning check. "Value unknown" means no quote arrived, so it could be large.',
+    'Type the ticker to check it.',
+  ),
+  e(
+    'Words on the card',
     'At least',
     'Only the smallest possible gap is known.',
     'Assume the real gap could be bigger.',

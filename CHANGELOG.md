@@ -14,6 +14,13 @@ All notable changes to this project are documented here. Format follows [Keep a 
 - EIP-712 signed verdicts and list snapshots, Merkle log, drift recorder (libraries and scripts)
 
 ### Fixed
+- Wallet price checks go to the largest holdings, not the first 8 alphabetically
+
+### Security
+- Time limits on all API upstream requests; updated the test tool to clear 2 critical and 1 moderate development advisories
+- CI actions pinned to commits, CodeQL added, security policy rewritten
+
+### Fixed
 - With a wide quote, a recent Chainlink reading can now raise a warning (policy 1.3.2)
 - A wide overnight Robinhood quote no longer produces a false "Overpriced" verdict, and prices outside the whole quote range are still flagged (policy 1.3.1)
 - Extended and overnight sessions no longer say the stock market is closed

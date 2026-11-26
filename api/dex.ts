@@ -25,7 +25,9 @@ export default async function handler(req: Req, res: Res): Promise<void> {
     return;
   }
   try {
-    const r = await fetch(`https://api.dexscreener.com/token-pairs/v1/robinhood/${address}`);
+    const r = await fetch(`https://api.dexscreener.com/token-pairs/v1/robinhood/${address}`, {
+      signal: AbortSignal.timeout(6000),
+    });
     if (!r.ok) {
       res.status(502).json({ error: 'upstream unavailable' });
       return;

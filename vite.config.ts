@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 // Dev proxies mirror the vercel.json rewrites so the browser never hits a CORS wall.
 export default defineConfig({

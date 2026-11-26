@@ -86,6 +86,7 @@ flowchart TD
 | **Real stock (token-adjusted)** | Robinhood’s price for one token: the middle of its buy and sell quotes, including the multiplier. | This is what the token price is compared with. |
 | **Robinhood quote (bid to ask)** | The lower figure is the bid and the higher is the ask. Shown instead of one price when they are far apart. | The wider the range, the less certain the real price. |
 | **Token market price and pool gap** | What the token trades for in a pool, and how far that is from the comparison price. Plus means above, minus means below. | A plus costs a buyer more. |
+| **Price not checked and value unknown** | "Price not checked" means this smaller holding got a value but no price warning check. "Value unknown" means no quote arrived, so it could be large. | Type the ticker to check it. |
 | **At least** | Only the smallest possible gap is known. | Assume the real gap could be bigger. |
 | **Pool liquidity** | A web price service’s figure for money in the token’s pools. It may add several pools together. | Do not read it as the size you can trade. |
 | **Price impact** | How much your own trade pushes the average price against you. | Smaller is better. |

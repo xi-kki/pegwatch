@@ -18,7 +18,7 @@ async function getMarkets(): Promise<Market[]> {
   if (markets && Date.now() - markets.at < 10 * 60_000) {
     return markets.list;
   }
-  const r = await fetch(`${BASE}/orderBooks`);
+  const r = await fetch(`${BASE}/orderBooks`, { signal: AbortSignal.timeout(6000) });
   if (!r.ok) {
     throw new Error('markets');
   }
@@ -46,7 +46,9 @@ export default async function handler(req: Req, res: Res): Promise<void> {
       res.status(404).json({ error: 'no market' });
       return;
     }
-    const r = await fetch(`${BASE}/orderBookOrders?market_id=${m.market_id}&limit=250`);
+    const r = await fetch(`${BASE}/orderBookOrders?market_id=${m.market_id}&limit=250`, {
+      signal: AbortSignal.timeout(6000),
+    });
     if (!r.ok) {
       res.status(502).json({ error: 'upstream unavailable' });
       return;
