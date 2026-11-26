@@ -3,6 +3,7 @@ import type { ChainDeps, ExactQuote, FeedPrice, TokenState } from './chain-types
 import { analyzeAddress } from './copycat';
 import { bandsFor, POLICY } from './policy';
 import { walletAnswer } from './wallet-answer';
+import { spreadPct } from './spread';
 import { bookImpact, nextCorpAction, sessionLabel, sessionOf, type CorpAction } from './depth';
 import { shareExposure } from './exposure';
 import { TOPICS } from './learn';
@@ -300,7 +301,10 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         marketOpen: session === 'market',
         session,
         oraclePaused: state?.oraclePaused,
+        referenceSpreadPct: spreadPct(quote.bid, quote.ask),
       });
+      const unclear =
+        (spreadPct(quote.bid, quote.ask) ?? 0) > (POLICY.maxQuoteSpreadPct ?? Infinity);
       const top = deepest(dex);
       const reserve = top?.liq ?? pool.reserveUsd;
       const tradableNow =
@@ -310,7 +314,9 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
             : ', not tradable'
           : '';
       const facts: Array<[string, string]> = [
-        ['Real stock (token-adjusted)', quote.tokenMid ? usd(quote.tokenMid) : 'n/a'],
+        unclear
+          ? ['Robinhood quote (bid to ask)', `${usd(quote.bid!)} to ${usd(quote.ask!)}`]
+          : ['Real stock (token-adjusted)', quote.tokenMid ? usd(quote.tokenMid) : 'n/a'],
         ['Token market price', pool.priceUsd ? usd(pool.priceUsd) : 'n/a'],
         ['Robinhood session', `${sessionLabel(session)}${tradableNow}`],
         ['Pool liquidity', pool.reserveUsd ? usd(pool.reserveUsd) : 'n/a'],
@@ -339,7 +345,7 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
               reserve ? usd(Math.round(maxTradeUsd(reserve))) : 'n/a',
             ],
       );
-      addChainFacts(facts, lines, state, feed, quote.tokenMid, now);
+      addChainFacts(facts, lines, state, feed, unclear ? null : quote.tokenMid, now);
       const bands = bandsFor(session);
       facts.push([
         'Rules used',
@@ -452,7 +458,14 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         ['Multiplier', Number(asset.currentMultiplier).toFixed(6)],
         ['Shares of exposure', shares.toFixed(6)],
       ];
-      if (quote?.tokenMid) {
+      const wideQuote =
+        (spreadPct(quote?.bid, quote?.ask) ?? 0) > (POLICY.maxQuoteSpreadPct ?? Infinity);
+      if (quote && wideQuote) {
+        facts.push([
+          'Value (quote is wide)',
+          `${usd(intent.amount * quote.bid!)} to ${usd(intent.amount * quote.ask!)}`,
+        ]);
+      } else if (quote?.tokenMid) {
         facts.push(['Value at reference price', usd(intent.amount * quote.tokenMid)]);
       }
       const corp = nextCorpAction(deps.corp ?? [], asset.tokenSymbol, deps.now());

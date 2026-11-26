@@ -7,6 +7,7 @@ export interface DriftInput {
   token: string;
   symbol: string;
   reference: number | null;
+  referenceSpreadPct?: number | null;
   market: number | null;
   liquidityUsd: number | null;
   session: Session;

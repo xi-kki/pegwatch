@@ -11,7 +11,7 @@ Warn before a buy, help after it. Every verdict is deterministic, versioned and 
 - No sequencer uptime feed address found: report it as unknown.
 
 ## Tasks (tests first, pure logic in src/core)
-1. Policy: `policy/policy-v1.0.json` (old behaviour) and `policy-v1.2.json` (1.2.1: strict in every session, session bands supported), JSON Schema, ajv.
+1. Policy: `policy/policy-v1.0.json` (old behaviour) and `policy-v1.3.json` (strict in every session, quote-spread limit), JSON Schema, ajv.
 2. Market state: halt or paused oracle is never "fair". Ex-dividend adds a note only.
 3. Chain reads with viem: multiplier, pending change, oracle pause, feed price and age, balances.
 4. Trade quotes: on-chain Uniswap v3 QuoterV2. The old estimate stays only as a labelled fallback.

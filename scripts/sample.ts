@@ -5,6 +5,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { sessionOf } from '../src/core/depth';
 import { toDriftRow, type DriftRow } from '../src/core/drift';
+import { spreadPct } from '../src/core/spread';
 import { validateRow } from '../src/node/validate';
 
 const FILE = 'data/drift.jsonl';
@@ -59,6 +60,7 @@ for (const symbol of symbols) {
       token,
       symbol,
       reference: bid && ask ? (bid + ask) / 2 : null,
+      referenceSpreadPct: spreadPct(bid, ask),
       market: num(top?.priceUsd),
       liquidityUsd: num(top?.liquidity?.usd),
       session: sessionOf(at),

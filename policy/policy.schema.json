@@ -17,7 +17,8 @@
         "closed": { "$ref": "#/$defs/bands" }
       }
     },
-    "trade": { "$ref": "#/$defs/bands" }
+    "trade": { "$ref": "#/$defs/bands" },
+    "maxQuoteSpreadPct": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 }
   },
   "$defs": {
     "bands": {

@@ -22,6 +22,7 @@
     "symbol": { "type": "string" },
     "reference": { "type": ["number", "null"] },
     "market": { "type": ["number", "null"] },
+    "referenceSpreadPct": { "type": ["number", "null"] },
     "gapBps": { "type": ["integer", "null"] },
     "liquidityUsd": { "type": ["number", "null"] },
     "session": { "enum": ["market", "extended", "overnight", "closed"] },

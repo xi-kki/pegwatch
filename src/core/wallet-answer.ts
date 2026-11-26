@@ -2,6 +2,8 @@ import { withDexFallback, type Answer, type Deps } from './answer';
 import { nextCorpAction, sessionOf } from './depth';
 import { toHoldings, type Holding } from './portfolio';
 import { judge } from './verdict';
+import { POLICY } from './policy';
+import { spreadPct } from './spread';
 
 /** Price checks cost web requests, so only the first few holdings get one. */
 const MAX_PRICED = 8;
@@ -46,7 +48,14 @@ export async function walletAnswer(address: string, deps: Deps): Promise<Answer>
         deps.getQuote(h.symbol).catch(() => null),
         deps.getPool(h.contract).catch(() => null),
       ]);
-      if (quote?.tokenMid) {
+      const spread = spreadPct(quote?.bid, quote?.ask);
+      if (quote && (spread ?? 0) > (POLICY.maxQuoteSpreadPct ?? Infinity)) {
+        const money = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 1 })}`;
+        parts.push(
+          `worth ${money(Number(h.tokens) * quote.bid!)} to ${money(Number(h.tokens) * quote.ask!)}`,
+          'Reference price unclear',
+        );
+      } else if (quote?.tokenMid) {
         const value = Number(h.tokens) * quote.tokenMid;
         parts.push(`about $${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`);
         // Ask the second source only when the first has no price.

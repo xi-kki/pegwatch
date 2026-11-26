@@ -18,6 +18,8 @@ export interface Quote {
   symbol: string;
   /** Multiplier-adjusted token reference price in USD (mid of tokenBid/tokenAsk). */
   tokenMid: number | null;
+  bid?: number | null;
+  ask?: number | null;
   halted: boolean;
 }
 
@@ -114,7 +116,13 @@ export async function getQuote(symbol: string): Promise<Quote> {
   const bid = Number(q?.tokenBid);
   const ask = Number(q?.tokenAsk);
   const ok = Number.isFinite(bid) && Number.isFinite(ask) && bid > 0 && ask > 0;
-  return { symbol, tokenMid: ok ? (bid + ask) / 2 : null, halted: Boolean(q?.isTradingHalt) };
+  return {
+    symbol,
+    tokenMid: ok ? (bid + ask) / 2 : null,
+    bid: ok ? bid : null,
+    ask: ok ? ask : null,
+    halted: Boolean(q?.isTradingHalt),
+  };
 }
 
 export async function getPool(address: string): Promise<Pool> {

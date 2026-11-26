@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS drift_sample (
   token           text             NOT NULL,
   symbol          text             NOT NULL,
   reference       double precision,
+  reference_spread_pct double precision,
   market          double precision,
   gap_bps         integer,          -- NULL means unknown, never zero
   liquidity_usd   double precision,

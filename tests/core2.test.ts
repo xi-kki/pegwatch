@@ -261,3 +261,23 @@ describe('off-hours wording', () => {
     expect(judge({ ...base, marketOpen: true, session: 'market' }).detail).not.toContain('closed');
   });
 });
+
+describe('drift rows with a wide quote', () => {
+  it('records the spread and no gap', () => {
+    const row = toDriftRow({
+      at: new Date(),
+      token: A,
+      symbol: 'NVDA',
+      reference: 143.17,
+      referenceSpreadPct: 11.66,
+      market: 151.63,
+      liquidityUsd: 1,
+      session: 'overnight',
+      halted: false,
+    });
+    expect(row.gapBps).toBeNull();
+    expect(row.level).toBe('unknown');
+    expect(row.referenceSpreadPct).toBe(11.66);
+    expect(validateRow(row).errors).toEqual([]);
+  });
+});

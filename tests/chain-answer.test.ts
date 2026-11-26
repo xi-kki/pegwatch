@@ -175,3 +175,48 @@ describe('smart wallets pasted without the word "wallet"', () => {
     expect(d.getSecurity).toHaveBeenCalledWith(WALLET);
   });
 });
+
+describe('wide reference quote (real NVDA overnight data, 2026-11-26)', () => {
+  const wide = async () => ({
+    symbol: 'NVDA',
+    tokenMid: 143.17,
+    bid: 134.82,
+    ask: 151.51,
+    halted: false,
+  });
+  const at = () => ({
+    ...deps(chain()),
+    getQuote: wide,
+    getPool: async () => ({ priceUsd: 151.63, reserveUsd: 1_900_000, name: null, symbol: null }),
+  });
+  it('does not call the token overpriced', async () => {
+    const a = await answer({ kind: 'ticker', ticker: 'NVDA' }, at());
+    expect(a.level).toBe('unknown');
+    expect(a.title).toBe('NVDA: Reference price unclear');
+    expect(a.gapPct).toBeNull();
+    expect(a.facts).toContainEqual(['Robinhood quote (bid to ask)', '$134.82 to $151.51']);
+    expect(a.facts.map((f) => f[0])).not.toContain('Real stock (token-adjusted)');
+  });
+  it('shows a value range in a wallet instead of a false gap', async () => {
+    const a = await answer({ kind: 'wallet', address: WALLET }, at());
+    expect(a.facts[0]![1]).toContain('Reference price unclear');
+    expect(a.facts[0]![1]).toContain('$1,348.2 to $1,515.1');
+    expect(a.facts[0]![1]).not.toContain('pool gap');
+  });
+  it('keeps judging a tight quote', async () => {
+    const a = await answer(
+      { kind: 'ticker', ticker: 'NVDA' },
+      {
+        ...at(),
+        getQuote: async () => ({
+          symbol: 'NVDA',
+          tokenMid: 151.6,
+          bid: 151.5,
+          ask: 151.7,
+          halted: false,
+        }),
+      },
+    );
+    expect(a.level).toBe('fair');
+  });
+});

@@ -68,7 +68,7 @@ flowchart LR
 
 ### Verdict rules
 
-Limits live in versioned, schema-checked files in [policy/](policy/). Every price verdict carries its policy version. The current rules (`policy/policy-v1.2.json`, version 1.2.1) are strict: 0.5% and 2% in every market session. Limits can differ by session, but will not be widened until recorded history supports it. A trading halt or paused price feed is never "fair".
+Limits live in versioned, schema-checked files in [policy/](policy/). Every price verdict carries its policy version. When Robinhood's bid and ask are more than 1% apart, there is no price verdict, only the quote range. The current rules (`policy/policy-v1.3.json`, version 1.3.0) are strict: 0.5% and 2% in every market session. Limits can differ by session, but will not be widened until recorded history supports it. A trading halt or paused price feed is never "fair".
 
 Trade impact comes from an on-chain quote by the Uniswap v3 quoter against one USDG pool (buy side). Uniswap v4 and Aerodrome pools are not included. If no quote is available, a clearly labelled rough estimate from pool liquidity is shown instead.
 

@@ -10,6 +10,7 @@ import { signSnapshot, signVerdict, verifySnapshot, verifyVerdict } from '../src
 import { sessionOf } from '../src/core/depth';
 import { actionLeaf, merkleProof, merkleRoot, verifyProof } from '../src/core/merkle';
 import { POLICY } from '../src/core/policy';
+import { spreadPct } from '../src/core/spread';
 import { judge } from '../src/core/verdict';
 
 const say = (s: string) => process.stdout.write(`${s}\n`);
@@ -58,6 +59,7 @@ const v = judge({
   oraclePaused: state?.oraclePaused,
   marketOpen: session === 'market',
   session,
+  referenceSpreadPct: spreadPct(Number(q.tokenBid), Number(q.tokenAsk)),
 });
 const now = Math.floor(at.getTime() / 1000);
 const signed = await signVerdict(account, 4663, {

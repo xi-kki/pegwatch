@@ -115,6 +115,8 @@ interface JudgeInput {
   session?: Session;
   /** The token's on-chain oraclePaused() flag. */
   oraclePaused?: boolean;
+  /** How far apart the reference bid and ask are, in percent. */
+  referenceSpreadPct?: number | null;
 }
 
 const CLOSED_NOTE =
@@ -123,7 +125,7 @@ const OFF_HOURS_NOTE =
   ' This is outside regular hours. Trading is usually thinner, so gaps are more common.';
 
 export function judge(
-  { market, reference, halted, marketOpen, session, oraclePaused }: JudgeInput,
+  { market, reference, halted, marketOpen, session, oraclePaused, referenceSpreadPct }: JudgeInput,
   policy: Policy = POLICY,
 ): Verdict {
   const policyVersion = policy.version;
@@ -148,6 +150,11 @@ export function judge(
     );
   if (reference === null)
     return unknown('No reference price', 'Could not get the real stock price. Try again soon.');
+  if (policy.maxQuoteSpreadPct && (referenceSpreadPct ?? 0) > policy.maxQuoteSpreadPct)
+    return unknown(
+      'Reference price unclear',
+      `Robinhood’s buy and sell quotes are ${referenceSpreadPct!.toFixed(1)}% apart right now, so there is no reliable real price to compare with. This is common when trading is thin. I will not call this price fair or unfair.`,
+    );
   if (market === null)
     return unknown(
       'Pool price unavailable',
