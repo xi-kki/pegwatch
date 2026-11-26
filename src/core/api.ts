@@ -47,6 +47,10 @@ export interface Security {
   proxy?: boolean;
   holders?: number | null;
 }
+export interface SourceInfo {
+  verified: boolean;
+  deployer: string | null;
+}
 export interface Lighter {
   symbol: string;
   type: string;
@@ -146,6 +150,8 @@ export const getDex = (address: string) =>
   optional<Dex>(`/api/dex?address=${encodeURIComponent(address)}`);
 export const getSecurity = (address: string) =>
   optional<Security>(`/api/security?address=${encodeURIComponent(address)}`);
+export const getSource = (address: string) =>
+  optional<SourceInfo>(`/api/source?address=${encodeURIComponent(address)}`);
 export const getLighter = (symbol: string) =>
   optional<Lighter>(`/api/lighter?symbol=${encodeURIComponent(symbol)}`);
 

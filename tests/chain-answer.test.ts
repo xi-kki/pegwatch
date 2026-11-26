@@ -42,6 +42,7 @@ const deps = (c: ChainDeps): Deps => ({
   getPool: vi.fn(async () => ({ priceUsd: 100, reserveUsd: 1_900_000, name: null, symbol: null })),
   getSecurity: vi.fn(async () => null),
   getDex: vi.fn(async () => null),
+  getSource: vi.fn(async () => null),
   now: () => new Date('2026-11-24T17:00:00Z'),
   chain: c,
 });
@@ -56,6 +57,7 @@ describe('wallet paste', () => {
     const d = deps(chain());
     await answer({ kind: 'address', address: WALLET }, d);
     expect(d.getSecurity).not.toHaveBeenCalled();
+    expect(d.getSource).not.toHaveBeenCalled();
     expect(d.getDex).not.toHaveBeenCalled();
     expect(d.getPool).not.toHaveBeenCalledWith(WALLET);
   });
@@ -65,6 +67,7 @@ describe('wallet paste', () => {
     expect(a.title).toContain('Not on the official list');
     expect(d.getPool).not.toHaveBeenCalled();
     expect(d.getSecurity).not.toHaveBeenCalled();
+    expect(d.getSource).not.toHaveBeenCalled();
   });
   it('a failed read never looks like an empty wallet', async () => {
     const a = await answer(
@@ -163,6 +166,7 @@ describe('smart wallets pasted without the word "wallet"', () => {
     expect(a.facts[0]![1]).toContain('10 tokens = 10.42 shares');
     expect(a.lines[0]).toContain('not a token');
     expect(d.getSecurity).not.toHaveBeenCalled();
+    expect(d.getSource).not.toHaveBeenCalled();
     expect(d.getDex).not.toHaveBeenCalled();
     expect(d.getPool).not.toHaveBeenCalledWith(WALLET);
   });
@@ -173,6 +177,7 @@ describe('smart wallets pasted without the word "wallet"', () => {
     const d = deps(c);
     await answer({ kind: 'address', address: WALLET }, d);
     expect(d.getSecurity).toHaveBeenCalledWith(WALLET);
+    expect(d.getSource).toHaveBeenCalledWith(WALLET);
   });
 });
 

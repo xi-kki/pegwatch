@@ -1,6 +1,6 @@
-import type { Asset, Dex, Lighter, Pool, Quote, Security } from './api';
+import type { Asset, Dex, Lighter, Pool, Quote, Security, SourceInfo } from './api';
 import type { ChainDeps, ExactQuote, FeedPrice, TokenState } from './chain-types';
-import { analyzeAddress } from './copycat';
+import { analyzeAddress, sourceEvidence } from './copycat';
 import { bandsFor, POLICY } from './policy';
 import { walletAnswer } from './wallet-answer';
 import { spreadPct } from './spread';
@@ -30,6 +30,7 @@ export interface Deps {
   /** Optional extra sources. Each may be missing or return null; answers still work. */
   getDex?(address: string): Promise<Dex | null>;
   getSecurity?(address: string): Promise<Security | null>;
+  getSource?(address: string): Promise<SourceInfo | null>;
   getLighter?(symbol: string): Promise<Lighter | null>;
   corp?: CorpAction[];
   /** On-chain reads. Without them, answers use web sources only. */
@@ -219,10 +220,11 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
           ],
         };
       }
-      const [pool, sec, dex] = await Promise.all([
+      const [pool, sec, dex, source] = await Promise.all([
         deps.getPool(intent.address),
         deps.getSecurity?.(intent.address) ?? Promise.resolve(null),
         deps.getDex?.(intent.address) ?? Promise.resolve(null),
+        deps.getSource?.(intent.address) ?? Promise.resolve(null),
       ]);
       const copycat = pool.symbol ? bySymbol(pool.symbol.toUpperCase()) : undefined;
       const lines = [
@@ -235,6 +237,9 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       }
       if (analysis) {
         lines.push(...analysis.evidence);
+      }
+      if (deps.getSource) {
+        lines.push(...sourceEvidence(source));
       }
       const facts: Array<[string, string]> = [
         ['Contract', short(intent.address)],

@@ -8,6 +8,7 @@ import {
   getPool,
   getQuote,
   getSecurity,
+  getSource,
   type Asset,
 } from './core/api';
 import type { ChainDeps } from './core/chain-types';
@@ -253,6 +254,7 @@ async function ask(text: string, from: 'hero' | 'faq') {
       getPool,
       getDex,
       getSecurity,
+      getSource,
       getLighter,
       corp,
       chain: await loadChain(),

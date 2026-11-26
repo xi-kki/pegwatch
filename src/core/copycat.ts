@@ -1,11 +1,38 @@
 /** Evidence about an address that is NOT on the official list. Facts only: this never says "safe". */
-import { keccak256, type Hex } from 'viem';
+import { selectorsFromBytecode } from '@shazow/whatsabi';
+import { keccak256, toFunctionSelector, type Hex } from 'viem';
+import type { SourceInfo } from './api';
 
 /** All 205 official tokens matched this on 2026-11-26 (chain 4663). */
 export const OFFICIAL_FINGERPRINT = {
   codeHash: '0x6c1fdd40002dcb440c7fff6a84171404d279ccb057803b65826f7546acd65630',
   beacon: '0xe10b6f6b275de231345c20d14ab812db62151b00',
 } as const;
+
+/** Deployer on Sourcify's record of the official beacon, read on 2026-11-26. */
+export const OFFICIAL_BEACON_DEPLOYER = '0x074377a78A9710A1D47244f89797718b4f491279';
+
+const POWERS: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['create new tokens', ['mint(address,uint256)', 'mint(uint256)']],
+  ['pause the token', ['pause()']],
+  [
+    'block chosen wallets',
+    ['blacklist(address)', 'addBlacklist(address)', 'setBlacklist(address,bool)'],
+  ],
+  ['change fees', ['setFee(uint256)', 'setFees(uint256,uint256)', 'setTaxFee(uint256)']],
+  ['change the code', ['upgradeTo(address)', 'upgradeToAndCall(address,bytes)']],
+  ['move tokens by force', ['forceTransfer(address,address,uint256)']],
+];
+
+function functionEvidence(code: string): string {
+  const found = new Set(selectorsFromBytecode(code));
+  const powers = POWERS.filter(([, sigs]) =>
+    sigs.some((s) => found.has(toFunctionSelector(s))),
+  ).map(([label]) => label);
+  return powers.length
+    ? `Its code has functions with names used to: ${powers.join(', ')}. This check does not show who can call them.`
+    : 'None of the owner-power functions I look for were found in this code. That is not proof they are absent.';
+}
 
 const EIP1167 = /^0x363d3d373d3d3d363d73([0-9a-f]{40})5af43d82803e903d91602b57fd5bf3$/;
 
@@ -56,7 +83,32 @@ export function analyzeAddress({ code, official, beaconSlot, codeHash }: CodeInp
     evidence.push('Its code does not match the code shared by official Stock Tokens.');
   }
   evidence.push(
-    'Deployer check: no deployer data (no verified list of bad deployers for this chain).',
+    target || /[1-9a-f]/i.test((beaconSlot ?? '').replace(/^0x/, ''))
+      ? 'It is a proxy: its functions live in other code and were not read.'
+      : functionEvidence(c),
+  );
+  evidence.push(
+    'Bad-deployer check: no deployer data to compare against (no verified list of bad deployers for this chain).',
   );
   return { kind: 'contract', evidence };
+}
+
+/** What Sourcify knows. null means it did not answer. */
+export function sourceEvidence(source: SourceInfo | null): string[] {
+  if (!source) {
+    return ['Source check: no data (Sourcify did not answer).'];
+  }
+  const lines = [
+    source.verified
+      ? 'Source check: Sourcify has verified source code, so people can read it. That does not mean it is honest.'
+      : 'Source check: Sourcify has no verified source code for this contract.',
+  ];
+  if (source.deployer?.toLowerCase() === OFFICIAL_BEACON_DEPLOYER.toLowerCase()) {
+    lines.push(
+      'Sourcify records the same deployer as for the official upgrade beacon. That does not make it official: it is not on the official list.',
+    );
+  } else if (source.deployer) {
+    lines.push(`Deployer on Sourcify’s record: ${source.deployer}.`);
+  }
+  return lines;
 }

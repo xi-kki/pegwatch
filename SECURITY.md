@@ -10,7 +10,7 @@ Please do not post exploit details in a public issue. If the repository's **Secu
 
 ## What protects users
 
-- Fixed rewrites for Robinhood's API and the Chainlink feed directory, and four validated functions (`/api/pool`, `/api/dex`, `/api/security`, `/api/lighter`). Each takes only a strict address or ticker, and each upstream request has a 6-second limit.
+- Fixed rewrites for Robinhood's API and the Chainlink feed directory, and five validated functions (`/api/pool`, `/api/dex`, `/api/security`, `/api/lighter`, `/api/source`). Each takes only a strict address or ticker, and each upstream request has a 6-second limit.
 - Content-Security-Policy: scripts only from this site, no `eval`. The browser may connect only to this site and the Robinhood Chain RPC. HSTS, `nosniff`, `X-Frame-Options: DENY`, `no-referrer`.
 - User text is parsed, never evaluated. External data is rendered with `textContent`.
 - Chain access is read-only.

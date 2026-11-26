@@ -3,12 +3,14 @@ import dex from '../api/dex';
 import lighter from '../api/lighter';
 import pool from '../api/pool';
 import security from '../api/security';
+import source from '../api/source';
 
 const ADDR = '0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC';
 const routes = [
   ['pool', pool, { address: ADDR }],
   ['dex', dex, { address: ADDR }],
   ['security', security, { address: ADDR }],
+  ['source', source, { address: ADDR }],
   ['lighter', lighter, { symbol: 'NVDA' }],
 ] as const;
 

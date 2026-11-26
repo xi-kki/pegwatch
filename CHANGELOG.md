@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Added
 - Live sell quotes (token to USDG)
+- Unlisted token contracts: Sourcify source and deployer records, and owner-power function names read from bytecode with whatsabi
 
 ### Added
 - A plain-language guide to every label: on each result card, as a lesson, and in the docs

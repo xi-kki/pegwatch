@@ -57,6 +57,7 @@ flowchart LR
   V -->|/api/dex| D[DexScreener]
   V -->|/api/security| P[GoPlus]
   V -->|/api/lighter| L[Lighter order books]
+  V -->|/api/source| S[Sourcify]
   U -->|read-only viem calls| N[Robinhood Chain RPC<br/>balances, multiplier, price feed, swap quotes]
   V -->|/cl/feeds| F[Chainlink feed directory]
   U --> C[src/core<br/>query, verdict, policy, answer]
@@ -104,13 +105,14 @@ Full design, diagrams, failure modes and honest status: [docs/verification-plan.
 | GeckoTerminal | Token market price and pool liquidity | No |
 | DexScreener | Price cross-check and deepest pool | No |
 | GoPlus | Safety flags for copycat tokens (honeypot, taxes, hidden owner) | No |
+| Sourcify | Verified-source and deployer records for unlisted token contracts | No |
 | Lighter | Order-book depth for large trades | No |
 
 Every optional source has a hard time limit and fails to nothing, so a slow or down source never blocks an answer.
 
 ## Security
 
-- Three fixed read-only rewrites and four validated functions (`/api/pool`, `/api/dex`, `/api/security`, `/api/lighter`). Each accepts only a strict `0x` + 40 hex address or a short ticker. Everything else returns 404 or 400 (verified on the live site).
+- Three fixed read-only rewrites and five validated functions (`/api/pool`, `/api/dex`, `/api/security`, `/api/lighter`, `/api/source`). Each accepts only a strict `0x` + 40 hex address or a short ticker. Everything else returns 404 or 400 (the first four verified on the live site).
 - Strict `Content-Security-Policy` (`script-src 'self'`, no inline scripts or styles, fonts and models from self, images only from self and `cdn.robinhood.com`), plus HSTS, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`.
 - All user input is parsed by regex, never evaluated, and fuzz-tested against hostile strings. External data is rendered with `textContent`. The only `innerHTML` is a static loading skeleton.
 - Wallet addresses are sent to the Robinhood Chain RPC to read balances and are not stored by Pegwatch. If the address type cannot be read, it is not forwarded to token-scanning services.

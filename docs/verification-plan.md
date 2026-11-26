@@ -38,7 +38,7 @@ flowchart TB
 | 5 | Market state | Built | Alpaca is a mock by design |
 | 6 | Policy engine | Built | Two cross-check limits are still in code |
 | 7 | Drift history | Script | No schedule, hosted database or chart |
-| 8 | Copycat evidence | In the app, partial | No `whatsabi`, Sourcify or deployer data |
+| 8 | Copycat evidence | In the app, partial | No similarity, deployer clusters or bad-deployer list |
 
 "Built" or "in the app" describes the code. The README and releases say what is deployed.
 
@@ -309,7 +309,9 @@ const EIP1167 = /^0x363d3d373d3d3d363d73([0-9a-f]{40})5af43d82803e903d91602b57fd
 | A non-token answers like a token | It would be sent to token services |
 | No deployer data | Shown as "no deployer data", never "safe" |
 
-**Missing:** `whatsabi` selector analysis, Sourcify lookup (chain support not checked), bytecode similarity, and deployer clusters. We have not searched for a trusted list of bad deployers.
+**Source and functions.** For unlisted contracts that behave like tokens, Pegwatch asks Sourcify (it lists chain 4663) for verified source and the recorded deployer. Wallets are never sent. `whatsabi` reads function selectors, which are matched against a short list of owner powers. Proxies are reported as not read. A missing Sourcify answer is shown as "no data". The deployer is only available when Sourcify has it.
+
+**Missing:** bytecode similarity and deployer clusters. We have not searched for a trusted list of bad deployers.
 
 **Tests:** proxy target, wallets, wrappers, copied code, no "safe" wording, smart wallets.
 
