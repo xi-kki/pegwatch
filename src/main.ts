@@ -12,6 +12,7 @@ import {
 } from './core/api';
 import type { ChainDeps } from './core/chain-types';
 import type { CorpAction } from './core/depth';
+import { explain } from './core/glossary';
 import { TOPICS } from './core/learn';
 import { parseQuery } from './core/query';
 import { startHero } from './hero/scene';
@@ -116,6 +117,25 @@ function renderCard(host: HTMLElement, a: Answer) {
   h.textContent = a.title;
   head.appendChild(h);
   host.appendChild(head);
+  // Closed until asked for, so it never crowds the answer.
+  const meaning = explain(a.title);
+  if (meaning) {
+    const box = document.createElement('details');
+    box.className = 'meaning';
+    const s = document.createElement('summary');
+    s.textContent = 'What does this mean?';
+    const what = document.createElement('p');
+    what.textContent = meaning.meaning;
+    const todo = document.createElement('p');
+    todo.textContent = `What to do: ${meaning.action}`;
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'chip';
+    all.textContent = 'See all labels';
+    all.addEventListener('click', () => openLesson('labels'));
+    box.append(s, what, todo, all);
+    host.appendChild(box);
+  }
   if (typeof a.gapPct === 'number') {
     host.appendChild(gauge(a.gapPct));
   }
@@ -152,7 +172,9 @@ function lessonBody(id: string): HTMLElement | null {
     wrap.appendChild(steps(t.steps));
   }
   if (t.facts?.length) {
-    wrap.appendChild(facts(t.facts));
+    const list = facts(t.facts);
+    list.classList.toggle('wide', id === 'labels');
+    wrap.appendChild(list);
   }
   return wrap;
 }
@@ -178,7 +200,15 @@ dialog.addEventListener('click', (e) => {
 dialog.addEventListener('close', () => opener?.focus?.());
 
 const acc = $('acc');
-for (const id of ['robinhood', 'stock-token', 'fair-price', 'big-trades', 'how-to-buy', 'risks']) {
+for (const id of [
+  'labels',
+  'robinhood',
+  'stock-token',
+  'fair-price',
+  'big-trades',
+  'how-to-buy',
+  'risks',
+]) {
   const t = TOPICS[id];
   const body = lessonBody(id);
   if (!t || !body) {

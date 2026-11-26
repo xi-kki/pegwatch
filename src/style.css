@@ -886,3 +886,13 @@ h2 {
   word-break: normal;
   overflow-wrap: break-word;
 }
+
+/* "What does this mean?" on a result card. */
+.meaning {
+  margin: 8px 0 12px;
+}
+.meaning summary {
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 6px 0;
+}

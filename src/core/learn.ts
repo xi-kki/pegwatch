@@ -1,3 +1,5 @@
+import { GLOSSARY } from './glossary';
+
 /** Plain-language lessons. Simple words on purpose. Facts checked against Robinhood docs, Nov 2026. */
 export interface Topic {
   title: string;
@@ -67,9 +69,17 @@ export const TOPICS: Record<string, Topic> = {
     title: 'Can I trade big sizes?',
     lines: [
       'A pool holds a limited amount of money. A big trade uses up part of it and moves the price against you.',
-      'Pegwatch estimates that price impact from the pool’s liquidity and shows the largest size that stays fair.',
-      'For big sizes, split the order into smaller swaps over time, or look for a deeper venue. This is an estimate, not a quote.',
+      'Where it can, Pegwatch gets a live quote from one Uniswap v3 pool. Otherwise it shows a rough estimate and says so.',
+      'For big sizes, split the order into smaller swaps over time, or look for a deeper venue. No figure is a promise, because prices and pools change.',
     ],
+  },
+  labels: {
+    title: 'What do the labels mean?',
+    lines: [
+      'Price labels compare the token’s price with a reference price. Trade-size labels show how much your own trade would move the price.',
+      '"Unclear" or "unavailable" means Pegwatch cannot tell. It never means the price is fine.',
+    ],
+    facts: GLOSSARY.map((e): [string, string] => [e.label, `${e.meaning} ${e.action}`]),
   },
   risks: {
     title: 'What can go wrong?',
@@ -96,6 +106,10 @@ export const WELCOME: Topic = {
 };
 
 const RULES: Array<[string, RegExp]> = [
+  [
+    'labels',
+    /\blabels?\b|what (does|do).*(unclear|unavailable|paused|overpriced|underpriced|little off|split it|chainlink|at least).*mean/i,
+  ],
   ['big-trades', /\b(big|large|huge)\b.*\b(trade|size|order)s?\b|slippage|price impact/i],
   ['how-to-buy', /\bhow\b.*\b(buy|purchase|get|invest)\b|\bbuy(ing)?\b.*\bstock tokens?\b/i],
   ['fair-price', /fair( price)?|premium|discount|weekend|why.*(price|gap|differ)|peg\b|the gap/i],

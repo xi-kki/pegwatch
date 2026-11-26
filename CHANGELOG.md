@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- A plain-language guide to every label: on each result card, as a lesson, and in the docs
 - Wallet paste: official Stock Tokens held and share exposure, no wallet connection
 - Live Uniswap v3 swap quotes replace the constant-product estimate where a pool exists
 - On-chain multiplier, oracle pause flag and Chainlink feed age
