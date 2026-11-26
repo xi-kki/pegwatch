@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Node 20 or newer.
+Node 22.12 or newer.
 
 ## Before you open a pull request
 

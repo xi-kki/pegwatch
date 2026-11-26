@@ -38,7 +38,7 @@ flowchart TB
 | 5 | Market state | Built | Alpaca is a mock by design |
 | 6 | Policy engine | Built | Two cross-check limits are still in code |
 | 7 | Drift history | Script | No schedule, hosted database or chart |
-| 8 | Copycat evidence | In the app, partial | No similarity, deployer clusters or bad-deployer list |
+| 8 | Copycat evidence | In the app, partial | No similarity, deployer clusters or bad-deployer list. Proxy code is not followed |
 
 "Built" or "in the app" describes the code. The README and releases say what is deployed.
 

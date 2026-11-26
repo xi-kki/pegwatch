@@ -2,15 +2,15 @@
 
 # Pegwatch
 
-**Plain-language checker for Robinhood Chain Stock Tokens.**
-Is it the real token? Is the price fair? How big a trade can the pool take?
+**Check a Robinhood Chain Stock Token before you trade it.**
+Is it the real one? Is the price fair? Will your trade move the price? In plain words, with no wallet connection.
 
 [![CI](https://github.com/xi-kki/pegwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/xi-kki/pegwatch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Network](https://img.shields.io/badge/Robinhood%20Chain-mainnet%20(4663)-5fe3a6)
 
-**[Live app](https://pegwatch-rust.vercel.app)** · [pegwatch-in.vercel.app](https://pegwatch-in.vercel.app)
+**[Open the live app](https://pegwatch-in.vercel.app)** · [What the labels mean](docs/what-the-labels-mean.md) · [Design and status](docs/verification-plan.md)
 
 <img src="docs/screenshot-desktop.jpg" alt="Pegwatch hero on desktop: a dotted botanist bust with the search bar" width="760"><br><br><img src="docs/screenshot-mobile.jpg" alt="Pegwatch on a phone" width="300">
 
@@ -18,23 +18,34 @@ Is it the real token? Is the price fair? How big a trade can the pool take?
 
 ---
 
+## The problem
+
+A Stock Token looks like a stock, but it is not a share. It is a debt security that tracks a price. Before buying one, a newcomer has to answer questions that a token screen may not explain:
+
+- **Is this the real token?** Anyone can deploy a token that uses a real ticker.
+- **Is the price fair?** A pool price can drift from the stock, and stock markets are not always open.
+- **What will my trade cost?** A large trade in a thin pool moves the price against you.
+- **What do I actually hold?** A multiplier changes how many shares each token stands for.
+
+## What Pegwatch does
+
+Pegwatch puts those checks in one search box, before you act.
+
+| Your question | What you get |
+|---|---|
+| Is it real? | A match against Robinhood's official asset list. For other addresses: lookalike ticker, bytecode, source record and safety-scan evidence |
+| Is the price fair? | The pool price against Robinhood's quote, with the market session. If the quote is too wide to tell, it says so |
+| Can I trade this size? | An on-chain Uniswap v3 quote (one USDG pool) for buys and sells, and the largest size under the impact limit |
+| What do I hold? | Official Stock Tokens in a wallet, converted to share exposure |
+| What does this mean? | Short plain-English lessons and a guide to every label |
+
+**Who it is for:** people holding or about to buy Stock Tokens. **Where it could go (not built, not yet tested with partners):** the same checks as a feed that wallets and trading apps call before a user confirms.
+
+Pegwatch gives evidence, not guarantees. It never calls a token safe, and a price match does not prove a token is backed.
+
 ## Demo
 
-20-second launch video: [demo/pegwatch-demo.mp4](demo/pegwatch-demo.mp4)
-
-## Why this exists
-
-Robinhood Chain Stock Tokens look like stocks but are not shares. They are debt securities that track a price, they can drift from the real stock, and anyone can deploy a copycat token with a real ticker. Existing tools are built for traders and developers, and general rug scanners treat Stock Tokens as just another token.
-
-Pegwatch is for the person holding one. It answers in plain words, with no wallet connection and no jargon.
-
-| Problem | What Pegwatch does |
-|---|---|
-| Copycat tickers (hundreds of fake "GME" contracts were documented) | Matches the address against Robinhood's official asset list and flags lookalikes |
-| Prices drift when US markets are closed, and pools can be thin | Compares the token price with the real stock, warns when the market is closed |
-| "How much can I trade without moving the price?" | Estimates price impact from pool depth and shows the largest fair trade size |
-| Dividends and splits arrive as a hidden multiplier | Converts your token count into real share exposure |
-| Newcomers do not know what any of this is | Built-in plain-English lessons: what Robinhood Chain is, what a Stock Token is, how to buy, what a fair price is, what can go wrong |
+20-second launch video: [demo/pegwatch-demo.mp4](demo/pegwatch-demo.mp4) (recorded before the newest features)
 
 ## Try it
 
@@ -63,13 +74,13 @@ flowchart LR
   U --> C[src/core<br/>query, verdict, policy, answer]
 ```
 
-- **No backend code and no LLM.** Answers come from deterministic rules in `src/core` (pure, fully tested). Cost per question is zero.
+- **No database and no LLM.** Answers come from deterministic, tested rules in `src/core`. A few small serverless functions in `api/` pass validated requests to public data sources.
 - **No secrets.** Every upstream is a public, read-only endpoint. The app never holds keys and never moves funds.
 - **Official data first.** The token list, multiplier and reference price come from Robinhood's own API. Pool price and liquidity come from GeckoTerminal.
 
 ### Verdict rules
 
-Limits live in versioned, schema-checked files in [policy/](policy/). Every price verdict carries its policy version. When Robinhood's bid and ask are more than 1% apart, a price is never called fair. If it is outside the whole quote range by 0.5% or more, it is still flagged with the smallest possible gap; otherwise the verdict is unclear. The current rules (`policy/policy-v1.3.json`, version 1.3.0) are strict: 0.5% and 2% in every market session. Limits can differ by session, but will not be widened until recorded history supports it. A trading halt or paused price feed is never "fair".
+Limits live in versioned, schema-checked files in [policy/](policy/). Every price verdict carries its policy version. When Robinhood's bid and ask are more than 1% apart, a price is never called fair. If it is outside the whole quote range by 0.5% or more, it is still flagged with the smallest possible gap; otherwise the verdict is unclear. The current rules (`policy/policy-v1.3.json`, version 1.3.2) are strict: 0.5% and 2% in every market session. Limits can differ by session, but will not be widened until recorded history supports it. A trading halt or paused price feed is never "fair".
 
 Trade impact comes from an on-chain quote by the Uniswap v3 quoter against one USDG pool, for buys and sells. Uniswap v4 and Aerodrome pools are not included. If no quote is available, a clearly labelled rough estimate from pool liquidity is shown instead.
 
@@ -116,7 +127,8 @@ Every optional source has a hard time limit and fails to nothing, so a slow or d
 - Strict `Content-Security-Policy` (`script-src 'self'`, no inline scripts or styles, fonts and models from self, images only from self and `cdn.robinhood.com`), plus HSTS, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`.
 - All user input is parsed by regex, never evaluated, and fuzz-tested against hostile strings. External data is rendered with `textContent`. The only `innerHTML` is a static loading skeleton.
 - Wallet addresses are sent to the Robinhood Chain RPC to read balances and are not stored by Pegwatch. If the address type cannot be read, it is not forwarded to token-scanning services.
-- Two runtime dependencies (three.js and viem, bundled). `npm audit --omit=dev` reports 0 vulnerabilities. CI runs a secrets scan (gitleaks), Dependabot watches the rest.
+- Three runtime libraries (three.js, viem and whatsabi). CI audits dependencies, scans for secrets (gitleaks) and runs CodeQL. GitHub secret scanning, push protection and Dependabot are on, and `main` blocks force-pushes and deletion.
+- Self-reviewed only: no independent audit or penetration test.
 - See [SECURITY.md](SECURITY.md) to report a problem.
 
 ## Run it locally
@@ -141,10 +153,14 @@ Deploy to Vercel with `vercel deploy --prod`. `vercel.json` carries the rewrites
 ```
 src/core/    pure logic: query parser, verdict, trade sizing, lessons, answers, API client
 src/ui/      peg gauge component
+src/chain/   read-only chain access (viem)
 src/main.ts  chat UI wiring
+api/         validated serverless proxies
+policy/      versioned verdict limits and schema
+contracts/   reference verifier (not compiled or deployed)
 tests/       Vitest suites (unit + one optional live check)
 specs/       build specs (plan before code)
-docs/        screenshots
+docs/        design, label guide, screenshots
 ```
 
 ## Roadmap
@@ -168,7 +184,9 @@ docs/        screenshots
 
 - Stock Tokens are not offered to persons in the US, Canada, the UK or Switzerland, and availability varies elsewhere. Check your own eligibility.
 - Pool price and liquidity depend on GeckoTerminal. Thin or empty pools return "no live market price".
-- US market hours use the regular session only and ignore holidays.
+- Market sessions are estimated from New York time. Market holidays are not modelled.
+- A lookalike is named only when its ticker matches exactly. Any other unlisted address is still shown as not official.
+- Owner-power checks read function names in bytecode. Proxy code is not followed.
 - Pegwatch is an independent project. It is not affiliated with, endorsed by or sponsored by Robinhood. It is not financial advice.
 
 ## Contributing

@@ -6,7 +6,7 @@ Pegwatch is a read-only web app. It takes no wallet connection, signs nothing in
 
 ## Reporting a vulnerability
 
-Please do not post exploit details in a public issue. If the repository's **Security** tab offers **Report a vulnerability**, use it. If it does not, open an issue that only asks for a private contact, with no details. A wrong verdict that could cost someone money counts as a security problem.
+Please do not post exploit details in a public issue. Use **Report a vulnerability** on the repository's **Security** tab. A wrong verdict that could cost someone money counts as a security problem.
 
 ## What protects users
 
@@ -15,7 +15,7 @@ Please do not post exploit details in a public issue. If the repository's **Secu
 - User text is parsed, never evaluated. External data is rendered with `textContent`.
 - Chain access is read-only.
 - A wallet address is sent to the Robinhood Chain RPC and is not stored by Pegwatch. An address that cannot be shown to be a token is not sent to outside token services.
-- Two runtime libraries (three.js and viem). CI audits dependencies, scans for secrets and runs CodeQL. Actions are pinned to commits.
+- Three runtime libraries (three.js, viem and whatsabi). CI audits dependencies, scans for secrets and runs CodeQL. Actions are pinned to commits.
 - The optional signing key (`PEGWATCH_SIGNER_KEY`) is used only by a local script. Never commit it. Use a new key with no funds.
 
 ## Known limits
