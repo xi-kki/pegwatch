@@ -11,6 +11,8 @@ export interface Verdict {
   direction: Direction;
   headline: string;
   detail: string;
+  /** Set when gapPct was measured against another source, not Robinhood's quote. */
+  gapAgainst?: 'chainlink';
   /** True when gapPct is only the smallest possible gap, because the reference quote is wide. */
   gapIsMinimum?: boolean;
   /** Which rule set produced this verdict. */
@@ -120,6 +122,8 @@ interface JudgeInput {
   oraclePaused?: boolean;
   /** How far apart the reference bid and ask are, in percent. */
   referenceSpreadPct?: number | null;
+  /** A recent on-chain feed price. Used only when the quote is wide, and only to add a warning. */
+  secondReference?: number | null;
 }
 
 const CLOSED_NOTE =
@@ -171,6 +175,31 @@ function judgeAgainstRange(
   };
 }
 
+/** Turns "unclear" into a warning when a recent second source disagrees. It never produces "fair". */
+function escalate(
+  unclear: Verdict,
+  market: number,
+  second: number,
+  fairPct: number,
+  farPct: number,
+): Verdict {
+  const gap = (market / second - 1) * 100;
+  if (Math.abs(gap) < fairPct) {
+    return unclear;
+  }
+  const above = gap > 0;
+  const far = Math.abs(gap) >= farPct;
+  return {
+    ...unclear,
+    level: far ? 'far' : 'slight',
+    gapPct: gap,
+    gapAgainst: 'chainlink',
+    direction: above ? 'premium' : 'discount',
+    headline: `${!far ? 'A little off' : above ? 'Overpriced' : 'Underpriced'} vs Chainlink`,
+    detail: `This price is ${Math.abs(gap).toFixed(2)}% ${above ? 'above' : 'below'} a recent Chainlink feed reading. Robinhood’s quote is too wide to confirm this, so check again before you trade.`,
+  };
+}
+
 /** Every verdict is checked against policy/verdict.schema.json. A bad one never reaches the user. */
 export function checkVerdict(v: Verdict): Verdict {
   // JSON Schema accepts NaN as a number, so that case is checked in code.
@@ -192,7 +221,16 @@ export function judge(input: JudgeInput, policy: Policy = POLICY): Verdict {
 }
 
 function evaluate(
-  { market, reference, halted, marketOpen, session, oraclePaused, referenceSpreadPct }: JudgeInput,
+  {
+    market,
+    reference,
+    halted,
+    marketOpen,
+    session,
+    oraclePaused,
+    referenceSpreadPct,
+    secondReference,
+  }: JudgeInput,
   policy: Policy = POLICY,
 ): Verdict {
   const policyVersion = policy.version;
@@ -223,8 +261,8 @@ function evaluate(
       'I could not read a live pool price, so there is nothing to compare. The price source may be busy, or there may be no active pool. Check again before you trade.',
     );
 
-  if (policy.maxQuoteSpreadPct && (referenceSpreadPct ?? 0) > policy.maxQuoteSpreadPct)
-    return judgeAgainstRange(
+  if (policy.maxQuoteSpreadPct && (referenceSpreadPct ?? 0) > policy.maxQuoteSpreadPct) {
+    const range = judgeAgainstRange(
       market,
       reference,
       referenceSpreadPct!,
@@ -232,6 +270,10 @@ function evaluate(
       bands.farPct,
       policyVersion,
     );
+    return range.level === 'unknown' && secondReference
+      ? escalate(range, market, secondReference, bands.fairPct, bands.farPct)
+      : range;
+  }
 
   const gapPct = ((market - reference) / reference) * 100;
   const abs = Math.abs(gapPct);

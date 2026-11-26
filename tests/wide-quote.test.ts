@@ -103,12 +103,12 @@ describe('wide quote in the app', () => {
   });
   it('adds a caution when a recent feed disagrees with a pool inside the range', async () => {
     const a = await ticker(deps(140));
-    expect(a.level).toBe('unknown');
-    expect(a.lines.join(' ')).toContain('7.68% below the Chainlink feed');
+    expect(a.level).toBe('far');
+    expect(a.lines.join(' ')).toContain('7.68% below a recent Chainlink feed');
   });
   it('ignores an old feed', async () => {
     const a = await ticker(deps(140, 7200));
-    expect(a.lines.join(' ')).not.toContain('below the Chainlink feed');
+    expect(a.level).toBe('unknown');
   });
 });
 

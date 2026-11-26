@@ -26,14 +26,16 @@ const BUCKET_MS = 15 * 60_000;
 
 /** Stores the inputs with the verdict, so any past verdict can be recomputed. */
 export function toDriftRow(input: DriftInput, policy: Policy = POLICY): DriftRow {
+  // The stored row replays from Robinhood data only, so no second reference is used here.
   const { at, ...rest } = input;
+  delete (rest as { secondReference?: number }).secondReference;
   const v = judge({ ...rest, marketOpen: rest.session === 'market' }, policy);
   return {
     ...rest,
     bucket: new Date(Math.floor(at.getTime() / BUCKET_MS) * BUCKET_MS).toISOString(),
     observedAt: at.toISOString(),
     // Only exact gaps go into history; a minimum would distort later percentiles.
-    gapBps: v.gapPct === null || v.gapIsMinimum ? null : Math.round(v.gapPct * 100),
+    gapBps: v.gapPct === null || v.gapIsMinimum || v.gapAgainst ? null : Math.round(v.gapPct * 100),
     level: v.level,
     policyVersion: policy.version,
   };

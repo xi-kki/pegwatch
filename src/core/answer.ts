@@ -98,6 +98,10 @@ function judgeLive(size: number, q: ExactQuote): TradeVerdict {
   };
 }
 
+/** A feed reading counts as recent for one hour. It holds its last price while markets are closed. */
+export const recentPrice = (feed: FeedPrice | null, now: Date): number | null =>
+  feed && now.getTime() / 1000 - feed.updatedAt < 3600 ? feed.price : null;
+
 const ago = (seconds: number) =>
   seconds < 3600
     ? `${Math.max(0, Math.round(seconds / 60))} min ago`
@@ -302,6 +306,7 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         session,
         oraclePaused: state?.oraclePaused,
         referenceSpreadPct: spreadPct(quote.bid, quote.ask),
+        secondReference: recentPrice(feed, now),
       });
       const unclear =
         (spreadPct(quote.bid, quote.ask) ?? 0) > (POLICY.maxQuoteSpreadPct ?? Infinity);
@@ -347,15 +352,6 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       );
       addChainFacts(facts, lines, state, feed, unclear ? null : quote.tokenMid, now);
       const bands = bandsFor(session);
-      // Second check while the quote is wide. It can only add caution, never clear a price.
-      if (unclear && feed && pool.priceUsd && now.getTime() / 1000 - feed.updatedAt < 3600) {
-        const off = (pool.priceUsd / feed.price - 1) * 100;
-        if (Math.abs(off) >= bands.fairPct) {
-          lines.push(
-            `Second check: the pool price is ${Math.abs(off).toFixed(2)}% ${off > 0 ? 'above' : 'below'} the Chainlink feed, updated ${ago(now.getTime() / 1000 - feed.updatedAt)}. Be careful.`,
-          );
-        }
-      }
       facts.push([
         'Rules used',
         `Policy ${v.policyVersion}: fair under ${bands.fairPct}% gap, far from ${bands.farPct}% (${sessionLabel(session).toLowerCase()})`,
@@ -379,7 +375,7 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         lines,
         facts,
         // The gauge shows an exact gap, so it is hidden when only a minimum is known.
-        gapPct: v.gapIsMinimum ? null : v.gapPct,
+        gapPct: v.gapIsMinimum || v.gapAgainst ? null : v.gapPct,
         logo: asset.logoUrl,
       };
     }

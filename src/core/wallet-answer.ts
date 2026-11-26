@@ -1,4 +1,4 @@
-import { withDexFallback, type Answer, type Deps } from './answer';
+import { recentPrice, withDexFallback, type Answer, type Deps } from './answer';
 import { nextCorpAction, sessionOf } from './depth';
 import { toHoldings, type Holding } from './portfolio';
 import { judge } from './verdict';
@@ -60,7 +60,10 @@ export async function walletAnswer(address: string, deps: Deps): Promise<Answer>
         // Ask the second source only when the first has no price.
         const dex = pool?.priceUsd ? null : ((await deps.getDex?.(h.contract)) ?? null);
         const empty = { priceUsd: null, name: null, symbol: null };
+        const wide = (spread ?? 0) > (POLICY.maxQuoteSpreadPct ?? Infinity);
+        const feed = wide ? ((await deps.chain?.feed(h.symbol)) ?? null) : null;
         const v = judge({
+          secondReference: recentPrice(feed, now),
           market: withDexFallback(pool ?? empty, dex).priceUsd,
           reference: quote.tokenMid,
           halted: quote.halted,
@@ -71,7 +74,7 @@ export async function walletAnswer(address: string, deps: Deps): Promise<Answer>
         parts.push(
           v.gapPct === null
             ? v.headline
-            : `pool gap ${v.gapIsMinimum ? 'at least ' : ''}${v.gapPct >= 0 ? '+' : ''}${v.gapPct.toFixed(2)}% (${v.headline})`,
+            : `${v.gapAgainst ? 'vs Chainlink' : 'pool gap'} ${v.gapIsMinimum ? 'at least ' : ''}${v.gapPct >= 0 ? '+' : ''}${v.gapPct.toFixed(2)}% (${v.headline})`,
         );
       } else {
         parts.push('no price right now');

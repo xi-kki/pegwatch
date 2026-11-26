@@ -185,7 +185,8 @@ describe('wide reference quote (real NVDA overnight data, 2026-11-26)', () => {
     halted: false,
   });
   const at = () => ({
-    ...deps(chain()),
+    // No feed: these tests cover what the quote alone can say.
+    ...deps(chain({ feed: async () => null })),
     getQuote: wide,
     getPool: async () => ({ priceUsd: 151.63, reserveUsd: 1_900_000, name: null, symbol: null }),
   });

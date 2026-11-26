@@ -210,7 +210,7 @@ flowchart TD
 - Ex-dividend days add information only and do not widen limits.
 - A wide reference quote is never "fair". At 1% wide, the midpoint can be off by about 0.5%, which is the whole fair band.
 - With a wide quote, a price 0.5% or more outside the whole range is still flagged, as "at least X%". This assumes the real price lies between bid and ask.
-- A Chainlink reading under an hour old can add a caution while the quote is wide. It never clears a price.
+- While the quote is wide, a Chainlink reading under an hour old that differs by 0.5% or more raises a warning, labelled "vs Chainlink". It never clears a price. **Blind spot:** with no recent reading, or when the feed and pool agree, overpricing inside the range cannot be detected.
 - History and signed verdicts store no gap number when only a minimum is known.
 
 | Can fail | Guard or limit |
@@ -224,7 +224,7 @@ flowchart TD
 
 ## 6. Versioned policy engine
 
-**How.** Verdict limits are in `policy/policy-v1.3.json` (version 1.3.1) with a changelog; v1.0 keeps the original gap and trade limits. `ajv` validates policies in tests, plus a code rule that the fair limit is below the far limit. Every verdict is stamped with the policy version, then checked against `policy/verdict.schema.json` using a validator compiled ahead of time, because the site forbids `eval`.
+**How.** Verdict limits are in `policy/policy-v1.3.json` (version 1.3.2) with a changelog; v1.0 keeps the original gap and trade limits. `ajv` validates policies in tests, plus a code rule that the fair limit is below the far limit. Every verdict is stamped with the policy version, then checked against `policy/verdict.schema.json` using a validator compiled ahead of time, because the site forbids `eval`.
 
 ```mermaid
 flowchart LR

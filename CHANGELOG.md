@@ -13,6 +13,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 - EIP-712 signed verdicts and list snapshots, Merkle log, drift recorder (libraries and scripts)
 
 ### Fixed
+- With a wide quote, a recent Chainlink reading can now raise a warning (policy 1.3.2)
 - A wide overnight Robinhood quote no longer produces a false "Overpriced" verdict, and prices outside the whole quote range are still flagged (policy 1.3.1)
 - Extended and overnight sessions no longer say the stock market is closed
 - A busy price source is no longer reported as "no active pool"
