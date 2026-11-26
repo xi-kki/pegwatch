@@ -49,15 +49,14 @@ export async function walletAnswer(address: string, deps: Deps): Promise<Answer>
         deps.getPool(h.contract).catch(() => null),
       ]);
       const spread = spreadPct(quote?.bid, quote?.ask);
-      if (quote && (spread ?? 0) > (POLICY.maxQuoteSpreadPct ?? Infinity)) {
-        const money = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 1 })}`;
+      if (quote?.tokenMid) {
+        const held = Number(h.tokens);
+        const money = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
         parts.push(
-          `worth ${money(Number(h.tokens) * quote.bid!)} to ${money(Number(h.tokens) * quote.ask!)}`,
-          'Reference price unclear',
+          (spread ?? 0) > (POLICY.maxQuoteSpreadPct ?? Infinity)
+            ? `worth ${money(held * quote.bid!)} to ${money(held * quote.ask!)}`
+            : `about ${money(held * quote.tokenMid)}`,
         );
-      } else if (quote?.tokenMid) {
-        const value = Number(h.tokens) * quote.tokenMid;
-        parts.push(`about $${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`);
         // Ask the second source only when the first has no price.
         const dex = pool?.priceUsd ? null : ((await deps.getDex?.(h.contract)) ?? null);
         const empty = { priceUsd: null, name: null, symbol: null };
@@ -67,11 +66,12 @@ export async function walletAnswer(address: string, deps: Deps): Promise<Answer>
           halted: quote.halted,
           marketOpen: session === 'market',
           session,
+          referenceSpreadPct: spread,
         });
         parts.push(
           v.gapPct === null
             ? v.headline
-            : `pool gap ${v.gapPct >= 0 ? '+' : ''}${v.gapPct.toFixed(2)}% (${v.headline})`,
+            : `pool gap ${v.gapIsMinimum ? 'at least ' : ''}${v.gapPct >= 0 ? '+' : ''}${v.gapPct.toFixed(2)}% (${v.headline})`,
         );
       } else {
         parts.push('no price right now');

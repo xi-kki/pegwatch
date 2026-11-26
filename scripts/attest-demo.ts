@@ -66,8 +66,9 @@ const signed = await signVerdict(account, 4663, {
   tokenAddress: token,
   isOfficial: true,
   status: v.level,
-  hasGap: v.gapPct !== null,
-  pegGapBps: v.gapPct === null ? 0 : Math.round(v.gapPct * 100),
+  // The signed field means an exact gap, so a minimum is not put in it.
+  hasGap: v.gapPct !== null && !v.gapIsMinimum,
+  pegGapBps: v.gapPct === null || v.gapIsMinimum ? 0 : Math.round(v.gapPct * 100),
   fairTradeSizeUsd: BigInt(quote?.fairUsd ?? 0),
   marketState: session,
   policyVersion: POLICY.version,

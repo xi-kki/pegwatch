@@ -6,6 +6,7 @@
     "level": { "type": "string", "enum": ["fair", "slight", "far", "unknown"] },
     "gapPct": { "type": ["number", "null"] },
     "direction": { "type": "string", "enum": ["premium", "discount", "none"] },
+    "gapIsMinimum": { "type": "boolean" },
     "headline": { "type": "string" },
     "detail": { "type": "string" },
     "policyVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }

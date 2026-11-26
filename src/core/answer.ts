@@ -347,6 +347,15 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
       );
       addChainFacts(facts, lines, state, feed, unclear ? null : quote.tokenMid, now);
       const bands = bandsFor(session);
+      // Second check while the quote is wide. It can only add caution, never clear a price.
+      if (unclear && feed && pool.priceUsd && now.getTime() / 1000 - feed.updatedAt < 3600) {
+        const off = (pool.priceUsd / feed.price - 1) * 100;
+        if (Math.abs(off) >= bands.fairPct) {
+          lines.push(
+            `Second check: the pool price is ${Math.abs(off).toFixed(2)}% ${off > 0 ? 'above' : 'below'} the Chainlink feed, updated ${ago(now.getTime() / 1000 - feed.updatedAt)}. Be careful.`,
+          );
+        }
+      }
       facts.push([
         'Rules used',
         `Policy ${v.policyVersion}: fair under ${bands.fairPct}% gap, far from ${bands.farPct}% (${sessionLabel(session).toLowerCase()})`,
@@ -369,7 +378,8 @@ export async function answer(intent: Intent, deps: Deps): Promise<Answer> {
         level: v.level,
         lines,
         facts,
-        gapPct: v.gapPct,
+        // The gauge shows an exact gap, so it is hidden when only a minimum is known.
+        gapPct: v.gapIsMinimum ? null : v.gapPct,
         logo: asset.logoUrl,
       };
     }

@@ -11,6 +11,8 @@ export interface Verdict {
   direction: Direction;
   headline: string;
   detail: string;
+  /** True when gapPct is only the smallest possible gap, because the reference quote is wide. */
+  gapIsMinimum?: boolean;
   /** Which rule set produced this verdict. */
   policyVersion: string;
 }
@@ -125,6 +127,50 @@ const CLOSED_NOTE =
 const OFF_HOURS_NOTE =
   ' This is outside regular hours. Trading is usually thinner, so gaps are more common.';
 
+const signed = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
+
+/**
+ * Wide quote: the exact gap is unknown, but a price outside the whole bid-to-ask range is still off by
+ * at least its distance from the nearer side. Assumes the real price lies inside that range.
+ * It never returns "fair".
+ */
+function judgeAgainstRange(
+  market: number,
+  mid: number,
+  spread: number,
+  fairPct: number,
+  farPct: number,
+  policyVersion: string,
+): Verdict {
+  // spread = (ask - bid) / mid, so both sides follow exactly from the midpoint.
+  const bid = mid * (1 - spread / 200);
+  const ask = mid * (1 + spread / 200);
+  const outside =
+    market > ask ? (market / ask - 1) * 100 : market < bid ? (market / bid - 1) * 100 : 0;
+  const width = `Robinhood’s buy and sell quotes are ${spread.toFixed(1)}% apart right now`;
+  if (Math.abs(outside) < fairPct) {
+    return {
+      level: 'unknown',
+      gapPct: null,
+      direction: 'none',
+      headline: 'Reference price unclear',
+      detail: `${width}, so I cannot call this price fair or unfair. Depending on where the real price is, the gap could be anywhere from ${signed((market / ask - 1) * 100)} to ${signed((market / bid - 1) * 100)}.`,
+      policyVersion,
+    };
+  }
+  const above = outside > 0;
+  const far = Math.abs(outside) >= farPct;
+  return {
+    level: far ? 'far' : 'slight',
+    gapPct: outside,
+    gapIsMinimum: true,
+    direction: above ? 'premium' : 'discount',
+    headline: !far ? 'A little off' : above ? 'Overpriced' : 'Underpriced, check why',
+    detail: `This price is at least ${Math.abs(outside).toFixed(2)}% ${above ? 'above even the highest' : 'below even the lowest'} Robinhood quote. ${width}, so the real gap may be bigger. ${above ? 'You could overpay.' : 'A big discount can mean thin liquidity or a stale price.'}`,
+    policyVersion,
+  };
+}
+
 /** Every verdict is checked against policy/verdict.schema.json. A bad one never reaches the user. */
 export function checkVerdict(v: Verdict): Verdict {
   // JSON Schema accepts NaN as a number, so that case is checked in code.
@@ -171,15 +217,20 @@ function evaluate(
     );
   if (reference === null)
     return unknown('No reference price', 'Could not get the real stock price. Try again soon.');
-  if (policy.maxQuoteSpreadPct && (referenceSpreadPct ?? 0) > policy.maxQuoteSpreadPct)
-    return unknown(
-      'Reference price unclear',
-      `Robinhood’s buy and sell quotes are ${referenceSpreadPct!.toFixed(1)}% apart right now, so there is no reliable real price to compare with. This is common when trading is thin. I will not call this price fair or unfair.`,
-    );
   if (market === null)
     return unknown(
       'Pool price unavailable',
       'I could not read a live pool price, so there is nothing to compare. The price source may be busy, or there may be no active pool. Check again before you trade.',
+    );
+
+  if (policy.maxQuoteSpreadPct && (referenceSpreadPct ?? 0) > policy.maxQuoteSpreadPct)
+    return judgeAgainstRange(
+      market,
+      reference,
+      referenceSpreadPct!,
+      bands.fairPct,
+      bands.farPct,
+      policyVersion,
     );
 
   const gapPct = ((market - reference) / reference) * 100;

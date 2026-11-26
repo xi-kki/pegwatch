@@ -197,8 +197,10 @@ const ok = verifyProof(actionLeaf(entry), merkleProof(leaves, i), merkleRoot(lea
 flowchart TD
   P{Feed paused or halt?} -->|yes| U[Unknown]
   P -->|no| W{Quote more than 1% wide?}
-  W -->|yes| U
-  W -->|no| S[Take limits for the session] --> V[Verdict]
+  W -->|no| S[Compare with midpoint] --> V[Verdict]
+  W -->|yes| O{0.5% or more outside the whole range?}
+  O -->|yes| M[Warn with minimum gap]
+  O -->|no| N[Unclear, show possible gap range]
 ```
 
 **Where this differs from your prompt, on purpose:**
@@ -206,7 +208,10 @@ flowchart TD
 - A halt gives **unknown**, which is stricter than a 0.1% limit.
 - Limits are **0.5% and 2% in every session**. The engine supports different limits per session, but you chose strict until recorded history supports a change.
 - Ex-dividend days add information only and do not widen limits.
-- A wide reference quote gives no price verdict. At 1% wide, the midpoint can be off by about 0.5%, which is the whole fair band.
+- A wide reference quote is never "fair". At 1% wide, the midpoint can be off by about 0.5%, which is the whole fair band.
+- With a wide quote, a price 0.5% or more outside the whole range is still flagged, as "at least X%". This assumes the real price lies between bid and ask.
+- A Chainlink reading under an hour old can add a caution while the quote is wide. It never clears a price.
+- History and signed verdicts store no gap number when only a minimum is known.
 
 | Can fail | Guard or limit |
 |---|---|
@@ -219,7 +224,7 @@ flowchart TD
 
 ## 6. Versioned policy engine
 
-**How.** Verdict limits are in `policy/policy-v1.3.json` with a changelog; v1.0 keeps the original gap and trade limits. `ajv` validates policies in tests, plus a code rule that the fair limit is below the far limit. Every verdict is stamped with the policy version, then checked against `policy/verdict.schema.json` using a validator compiled ahead of time, because the site forbids `eval`.
+**How.** Verdict limits are in `policy/policy-v1.3.json` (version 1.3.1) with a changelog; v1.0 keeps the original gap and trade limits. `ajv` validates policies in tests, plus a code rule that the fair limit is below the far limit. Every verdict is stamped with the policy version, then checked against `policy/verdict.schema.json` using a validator compiled ahead of time, because the site forbids `eval`.
 
 ```mermaid
 flowchart LR
