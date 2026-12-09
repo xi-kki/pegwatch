@@ -69,6 +69,6 @@
   "dependencies": {
     "@shazow/whatsabi": "^0.30.0",
     "three": "^0.187.0",
-    "viem": "^2.58.6"
+    "viem": "^2.58.10"
   }
 }
